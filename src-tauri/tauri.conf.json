@@ -1,0 +1,74 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Leave Tracker",
+  "version": "0.1.4",
+  "identifier": "com.kidzink.leavetracker",
+  "build": {
+    "frontendDist": "../src",
+    "beforeDevCommand": "npm run css",
+    "beforeBuildCommand": "npm run css"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Leave Tracker",
+        "label": "main",
+        "visible": false,
+        "maximized": false,
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700,
+        "center": true,
+        "resizable": true,
+        "backgroundColor": "#ffffff",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "dangerousDisableAssetCspModification": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "app",
+      "dmg"
+    ],
+    "publisher": "Kidzink",
+    "copyright": "\u00a9 2026 Kidzink",
+    "shortDescription": "Team leave board on a shared folder",
+    "category": "Productivity",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "certificateThumbprint": "4BBAF9C23760B979D878AC8DAC5328E8FCDC4D7C",
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "repo": "aywd-m/leave-tracker-updates",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwRDA3MkU4MTEwNEY2RjUKUldUMTlnUVI2SExRTURGTXJUSk8rMmRrenNyMDR2a1BQeFZWaW00U3dpdnlMa3dZOWZ4dGIwQVQK"
+    }
+  }
+}

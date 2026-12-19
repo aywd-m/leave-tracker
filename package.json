@@ -1,0 +1,19 @@
+{
+  "name": "leave-tracker",
+  "private": true,
+  "version": "0.1.4",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "version:raise": "node scripts/bump-version.mjs",
+    "dev": "npm run css && tauri dev",
+    "build": "npm run css && tauri build",
+    "css": "tailwindcss -c tailwind.config.cjs -i styles/tailwind.css -o src/app.css --minify",
+    "release:mac": "bash scripts/release-mac.sh"
+  },
+  "devDependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@tauri-apps/cli": "^2.13.1",
+    "tailwindcss": "^3.4.19"
+  }
+}

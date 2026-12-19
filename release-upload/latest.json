@@ -1,0 +1,9 @@
+{
+  "macos": {
+    "file": "Leave-Tracker_0.1.4_aarch64.dmg",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUMTlnUVI2SExRTUp3akFwOVU5K0FkRjhoT0duMFBFbFBEdkdoZ0pyQk1Sc3UvMTQ0ZGtiMTliUlZQbHB3aHIzR3FCSE9LSUtRNHZzakcwclQrK0lzVFc3b3Bla2NLOVFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxMjE4CWZpbGU6TGVhdmUgVHJhY2tlcl8wLjEuNF9hYXJjaDY0LmRtZwovRTlpU0gzZGc2VVQ5NlZDcEN6NnFWNjJpSnF1RFRCYkhvUUpSTXROZFdoMUlSV3dud0NLSmtaVHhVck9FVjk2djh1Qno2NVh5dW9nSkg5M2tEYzFEQT09Cg=="
+  },
+  "version": "0.1.4",
+  "notes": "Test auto-update",
+  "pub_date": "2026-12-13T08:40:18.395Z"
+}

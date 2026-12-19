@@ -1,0 +1,3508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIM_Leave Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Manrope', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    input, select, textarea {
+      user-select: text;
+    }
+    body {
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ultra-clean scrollbars */
+    .grid-scroller::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    .grid-scroller::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    .grid-scroller::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+      border: 2px solid #f8fafc;
+    }
+    .grid-scroller::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Sticky Left Columns */
+    .sticky-left-1 {
+      position: sticky;
+      left: 0;
+      z-index: 25;
+      background-color: #ffffff;
+    }
+    .sticky-left-2 {
+      position: sticky;
+      left: 224px;
+      z-index: 25;
+      background-color: #ffffff;
+    }
+    .sticky-left-shadow::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -6px;
+      bottom: 0;
+      width: 6px;
+      pointer-events: none;
+      background: linear-gradient(to right, rgba(15, 23, 42, 0.05), transparent);
+    }
+
+    /* Sticky Right Summary Columns */
+    .sticky-right-1 {
+      position: sticky;
+      right: 132px;
+      z-index: 25;
+      background-color: #ffffff;
+    }
+    .sticky-right-2 {
+      position: sticky;
+      right: 88px;
+      z-index: 25;
+      background-color: #ffffff;
+    }
+    .sticky-right-3 {
+      position: sticky;
+      right: 44px;
+      z-index: 25;
+      background-color: #ffffff;
+    }
+    .sticky-right-4 {
+      position: sticky;
+      right: 0;
+      z-index: 25;
+      background-color: #ffffff;
+    }
+    .sticky-right-shadow::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -6px;
+      bottom: 0;
+      width: 6px;
+      pointer-events: none;
+      background: linear-gradient(to left, rgba(15, 23, 42, 0.05), transparent);
+    }
+
+    /* Sticky Header & Footer */
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: #f8fafc !important;
+    }
+    .sticky-bottom-1 {
+      position: sticky;
+      bottom: 34px;
+      z-index: 30;
+      background-color: #f8fafc !important;
+    }
+    .sticky-bottom-2 {
+      position: sticky;
+      bottom: 0;
+      z-index: 30;
+      background-color: #f8fafc !important;
+    }
+    .sticky-corner {
+      z-index: 40 !important;
+      background-color: #f8fafc !important;
+    }
+
+    /* Excel Active Cell Ring */
+    .cell-selected {
+      outline: 2px solid #e63e2f;
+      outline-offset: -2px;
+      z-index: 18;
+    }
+
+    /* Drag Range Selection Overlay */
+    .cell-drag-target {
+      background-color: rgba(230, 62, 47, 0.08) !important;
+      box-shadow: inset 0 0 0 1.5px rgba(230, 62, 47, 0.55);
+    }
+
+    /* Row subtle hover highlight */
+    .emp-row:hover td.sticky-left-1,
+    .emp-row:hover td.sticky-left-2,
+    .emp-row:hover td.sticky-right-1,
+    .emp-row:hover td.sticky-right-2,
+    .emp-row:hover td.sticky-right-3,
+    .emp-row:hover td.sticky-right-4 {
+      background-color: #f8fafc;
+    }
+
+    /* Self-edit row subtle highlight */
+    .emp-row-self td.sticky-left-1,
+    .emp-row-self td.sticky-left-2 {
+      background-color: #fef2f2 !important;
+    }
+
+    /* Connected Gantt Pill Transitions */
+    .gantt-pill {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .gantt-pill:hover {
+      filter: brightness(0.97);
+    }
+    .gantt-pill.is-readonly-note {
+      cursor: pointer;
+    }
+    .pill-note-btn {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid currentColor;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .pill-note-btn:hover {
+      transform: scale(1.12);
+      background: #fff;
+    }
+    .tooltip-note {
+      white-space: pre-line;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .handover-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Responsive adjustments for smaller viewports */
+    @media (max-width: 768px) {
+      .sticky-left-1 {
+        width: 156px !important;
+        min-width: 156px !important;
+      }
+      .sticky-left-2 {
+        left: 156px !important;
+        width: 84px !important;
+        min-width: 84px !important;
+      }
+    }
+
+    /* Clean Print Stylesheet for PDF Export */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .grid-scroller {
+        overflow: visible !important;
+        height: auto !important;
+      }
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 antialiased">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    // =========================================================================
+    // 1. LEAVE STATUS CONFIGURATION & ADMIN CONSTANTS
+    // =========================================================================
+    const ADMIN_NAME = 'Archie Manza';
+    const SESSION_USER_KEY = 'gantt_leave_active_user_v1';
+
+    const LEAVE_STATUS = {
+      EMPTY: {
+        id: 'EMPTY',
+        code: '',
+        label: 'Present / Clear',
+        shortcut: 'Del',
+        bg: 'transparent',
+        text: '#64748b',
+        border: 'transparent',
+        swatchClass: 'bg-white border border-slate-300',
+      },
+      AL: {
+        id: 'AL',
+        code: 'AL',
+        label: 'Annual Leave',
+        shortcut: 'A',
+        bg: '#e0e7ff',
+        text: '#3730a3',
+        border: '#a5b4fc',
+        swatchClass: 'bg-[#e0e7ff] border border-[#a5b4fc]',
+      },
+      SL: {
+        id: 'SL',
+        code: 'SL',
+        label: 'Sick Leave',
+        shortcut: 'S',
+        bg: '#ffe4e6',
+        text: '#9f1239',
+        border: '#fda4af',
+        swatchClass: 'bg-[#ffe4e6] border border-[#fda4af]',
+      },
+      WFH: {
+        id: 'WFH',
+        code: 'WFH',
+        label: 'Work From Home',
+        shortcut: 'W',
+        bg: '#d1fae5',
+        text: '#065f46',
+        border: '#6ee7b7',
+        swatchClass: 'bg-[#d1fae5] border border-[#6ee7b7]',
+      },
+      PH: {
+        id: 'PH',
+        code: 'PH',
+        label: 'Public Holiday',
+        shortcut: 'H',
+        bg: '#fef3c7',
+        text: '#92400e',
+        border: '#fcd34d',
+        swatchClass: 'bg-[#fef3c7] border border-[#fcd34d]',
+      },
+    };
+
+    const STATUS_ORDER = ['EMPTY', 'AL', 'SL', 'WFH', 'PH'];
+    const NOTE_MAX_LEN = 1500;
+    const MONTH_NAMES = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const STORAGE_KEY = 'gantt_leave_tracker_v3_rbac';
+
+    // =========================================================================
+    // 2. DEFAULT DEMO TEAM DATA (ARCHIE MANZA ADMIN + SUBORDINATE ROSTER)
+    // =========================================================================
+    function createDefaultData() {
+      return {
+        brandTitle: 'BIM_Leave Tracker',
+        brandLogo: '', // Optional custom image URL or compressed data URI uploaded by Admin
+        year: 2026,
+        month: 11, // 0-indexed (11 = December 2026)
+        weekendMode: 'SAT_SUN', // 'SAT_SUN' | 'FRI_SAT'
+        hideWeekends: false,
+        nextMemberSeq: 1,
+        employees: [],
+      };
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE, ROLE-BASED PERMISSIONS & HYDRATION
+    // =========================================================================
+    const appState = {
+      data: createDefaultData(),
+      currentUser: { id: 'everyone', name: 'Team', isAdmin: true }, // { id, name, isAdmin } or null for Read-Only Guest
+      activeBrush: 'AL', // 'AL' | 'SL' | 'WFH' | 'PH' | 'EMPTY' | 'CYCLE'
+      searchQuery: '',
+      deptFilter: 'ALL',
+      selectedCell: { empId: null, dateKey: '2026-12-10' },
+      isDragging: false,
+      dragStart: null,
+      dragEnd: null,
+      dragStatus: null,
+      editingTitle: false,
+      // Popover & Modals
+      popover: null,
+      memberModal: null,
+      loginModal: false,
+      loginError: '',
+      showDemoPins: false,
+      shareModal: false,
+      hoverTooltip: null,
+      handover: null, // { empId, startKey, endKey } — read-only handover note card
+      toast: null, // { message, actionLabel?, actionFn? }
+      toastTimer: null,
+    };
+
+    function sha256Hex(str) {
+      const K = [], H = [];
+      for (let n = 2; K.length < 64; n++) {
+        let prime = true;
+        for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+        if (!prime) continue;
+        if (H.length < 8) H.push((Math.sqrt(n) * 4294967296) | 0);
+        K.push((Math.cbrt(n) * 4294967296) | 0);
+      }
+      const bytes = new TextEncoder().encode(str);
+      const len = (((bytes.length + 8) >> 6) + 1) * 64;
+      const m = new Uint8Array(len);
+      m.set(bytes);
+      m[bytes.length] = 128;
+      const dv = new DataView(m.buffer);
+      dv.setUint32(len - 4, bytes.length * 8);
+      const r = (x, n) => (x >>> n) | (x << (32 - n));
+      const w = new Int32Array(64);
+      for (let o = 0; o < len; o += 64) {
+        for (let i = 0; i < 64; i++) {
+          w[i] = i < 16 ? dv.getInt32(o + i * 4)
+            : w[i - 16] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10));
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+          const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        [a, b, c, d, e, f, g, h].forEach((v, i) => (H[i] = (H[i] + v) | 0));
+      }
+      return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    function hashSecret(secret, salt) {
+      let x = salt + secret;
+      for (let i = 0; i < 3000; i++) x = sha256Hex(x + salt);
+      return x;
+    }
+    function createCredential(secret) {
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join('');
+      return { salt, hash: hashSecret(secret, salt) };
+    }
+    const checkSecret = (secret, c) => Boolean(c) && hashSecret(secret, c.salt) === c.hash;
+    const nameKey = (n) => String(n || '').normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+    function isArchieAdmin() {
+      return !sync.waiting;
+    }
+
+    function canEditEmployeeRow(empId) {
+      if (sync.waiting) return false;
+      if (!appState.currentUser) return false;
+      if (isArchieAdmin()) return true;
+      return appState.currentUser.id === empId;
+    }
+
+    function setAuthenticatedUser() {
+      appState.currentUser = { id: 'everyone', name: 'Team', isAdmin: true };
+    }
+
+    function findArchieRecord() {
+      return (
+        appState.data.employees.find(
+          (e) => e.name.trim().toLowerCase() === ADMIN_NAME.toLowerCase() || e.isAdmin
+        ) || null
+      );
+    }
+
+    function ensureArchieAdminRecord() {
+      let archie = findArchieRecord();
+      if (!archie) {
+        const seq = appState.data.nextMemberSeq || 1;
+        appState.data.nextMemberSeq = seq + 1;
+        archie = {
+          id: 'emp-' + Date.now() + '-' + seq,
+          name: ADMIN_NAME,
+          role: 'Team Lead (Admin)',
+          dept: 'Operations',
+          pin: '',
+          isAdmin: true,
+          allowance: 24,
+          priorAL: 0,
+          leaves: {},
+          notes: {},
+          overrides: {},
+        };
+        appState.data.employees.unshift(archie);
+        saveToLocalStorage();
+      }
+      return archie;
+    }
+
+    function loginAsArchieInstant() {
+      openLoginModal();
+    }
+
+    function submitAdminSetup(e) {
+      e.preventDefault();
+      const key = e.target.k1.value;
+      if (appState.data.adminAuth) return;
+      if (key.length < 8 || key !== e.target.k2.value) {
+        appState.loginError = 'Use at least 8 characters and type the same key twice.';
+        render();
+        return;
+      }
+      appState.data.adminAuth = createCredential(key);
+      const rec = ensureArchieAdminRecord();
+      rec.isAdmin = true;
+      saveToLocalStorage();
+      setAuthenticatedUser(rec, true);
+      closeLoginModal();
+      showToast('Admin key set. Signed in as admin.');
+    }
+
+    function logoutUser() {
+      setAuthenticatedUser(null, true);
+      appState.popover = null;
+      appState.memberModal = null;
+      render();
+      showToast('Switched to Read-Only Guest mode');
+    }
+
+    function encodeStateToHash(dataObj) {
+      try {
+        const jsonStr = JSON.stringify(dataObj);
+        const bytes = new TextEncoder().encode(jsonStr);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (err) {
+        console.error('Failed to encode state:', err);
+        return '';
+      }
+    }
+
+    function decodeStateFromHash(hashStr) {
+      try {
+        let base64 = hashStr.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(jsonStr);
+        if (parsed && Array.isArray(parsed.employees)) {
+          return parsed;
+        }
+      } catch (err) {
+        console.warn('Invalid URL hash payload:', err);
+      }
+      return null;
+    }
+
+    // ===== Shared folder: team.json + one leave_<id>.json per member =====
+    const sync = { dir: null, base: null, busy: false, waiting: null, status: '' };
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    // Keep my change where I changed something, otherwise take theirs (day by day)
+    function merge3(base, mine, theirs) {
+      if (same(mine, base)) return theirs;
+      if (same(theirs, base) || !isObj(mine) || !isObj(theirs)) return mine;
+      const out = {};
+      new Set([...Object.keys(theirs), ...Object.keys(mine)]).forEach((k) => {
+        const v = merge3(isObj(base) ? base[k] : undefined, mine[k], theirs[k]);
+        if (v !== undefined) out[k] = v;
+      });
+      return out;
+    }
+    function toDocs(data) {
+      const docs = {};
+      const members = {};
+      data.employees.forEach(({ leaves, notes, overrides, ...profile }) => {
+        members[profile.id] = profile;
+        docs[`leave_${profile.id}.json`] = { leaves: leaves || {}, notes: notes || {}, overrides: overrides || {} };
+      });
+      const { brandTitle, brandLogo, adminAuth, nextMemberSeq } = data;
+      docs['team.json'] = JSON.parse(JSON.stringify({ brandTitle, brandLogo, adminAuth, nextMemberSeq, members }));
+      return JSON.parse(JSON.stringify(docs));
+    }
+    // null = file not there. Half-synced or broken files throw, so nothing is overwritten.
+    async function readDoc(name) {
+      try {
+        const file = await (await sync.dir.getFileHandle(name)).getFile();
+        return JSON.parse(await file.text());
+      } catch (e) {
+        if (e.name === 'NotFoundError') return null;
+        throw e;
+      }
+    }
+    async function writeDoc(name, value) {
+      const w = await (await sync.dir.getFileHandle(name, { create: true })).createWritable();
+      await w.write(JSON.stringify(value, null, 1));
+      await w.close();
+    }
+    async function syncNow() {
+      if (!sync.dir || sync.busy || appState.isDragging) return;
+      if (appState.popover || appState.memberModal || appState.loginModal || appState.editingTitle || appState.colorPicker) return;
+      sync.busy = true;
+      try {
+        const team = await readDoc('team.json');
+        if (!team && sync.base) throw new Error('team.json is missing');
+        const remote = team ? { 'team.json': team } : {};
+        const ids = new Set([...Object.keys((team && team.members) || {}), ...appState.data.employees.map((e) => e.id)]);
+        for (const id of ids) {
+          if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) continue;
+          const doc = await readDoc(`leave_${id}.json`);
+          if (doc) remote[`leave_${id}.json`] = doc;
+        }
+        // No awaits between reading local data and applying the result
+        const local = toDocs(appState.data);
+        const base = sync.base || (team ? local : {}); // first connect: the folder wins
+        const teamDoc = merge3(base['team.json'], local['team.json'], remote['team.json'] || base['team.json']);
+        const out = { 'team.json': teamDoc };
+        const employees = Object.values(teamDoc.members).map((m) => {
+          const f = `leave_${m.id}.json`;
+          const doc = merge3(base[f], local[f], remote[f]) || { leaves: {}, notes: {}, overrides: {} };
+          out[f] = doc;
+          return { ...m, ...doc };
+        });
+        const { members, ...settings } = teamDoc;
+        appState.data = normalizeScheduleData(JSON.parse(JSON.stringify({ ...appState.data, ...settings, employees }))); // copy, so edits never touch the base
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.data));
+        for (const f of Object.keys(out)) if (!same(out[f], remote[f])) { await writeDoc(f, out[f]); sync.savedAt = clockNow(); }
+        sync.base = out;
+        const me = appState.currentUser;
+        if (me && !appState.data.employees.some((e) => e.id === me.id)) setAuthenticatedUser(null);
+        let conflict = '';
+        for await (const n of sync.dir.keys()) if (/^team.+\.json$|^leave_emp-\d+-\d+.+\.json$/i.test(n)) conflict = n;
+        sync.status = conflict ? `Conflicted copy found: ${conflict}` : 'Shared folder connected' + (sync.savedAt ? ` · Saved ${sync.savedAt}` : '');
+        if (!same(local, toDocs(appState.data))) render();
+        return true;
+      } catch (e) {
+        console.warn(e);
+        sync.status = 'Not saved: ' + e.message;
+      } finally {
+        sync.busy = false;
+        const el = document.getElementById('syncStatus');
+        if (el) el.textContent = sync.status;
+      }
+    }
+    const clockNow = () => new Date().toTimeString().slice(0, 5);
+    async function saveNow() {
+      while (sync.busy) await new Promise((r) => setTimeout(r, 100));
+      if (!(await syncNow())) return showToast(sync.status.startsWith('Not saved') ? sync.status : 'Not saved. Close any open popup and try again.');
+      sync.savedAt = clockNow();
+      sync.status = sync.status.split(' · Saved ')[0] + ` · Saved ${sync.savedAt}`;
+      render();
+      showToast('Saved to the shared folder');
+    }
+    function folderStore(mode, fn) {
+      return new Promise((resolve) => {
+        let open;
+        try { open = indexedDB.open('leave_tracker_sync', 1); } catch (e) { return resolve(null); } // blocked in preview windows
+        open.onupgradeneeded = () => open.result.createObjectStore('h');
+        open.onerror = () => resolve(null);
+        open.onsuccess = () => {
+          const req = fn(open.result.transaction('h', mode).objectStore('h'));
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        };
+      });
+    }
+    async function useFolder(dir) {
+      sync.dir = dir;
+      sync.base = null;
+      sync.waiting = null;
+      await syncNow();
+      render();
+    }
+    async function connectFolder() {
+      try {
+        let dir = sync.waiting;
+        if (dir) {
+          if ((await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+        } else {
+          if (!window.showDirectoryPicker) return showToast('Use Chrome or Edge and open the file from the synced folder.');
+          dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+          sync.dir = dir;
+          const exists = await readDoc('team.json');
+          sync.dir = null;
+          if (!exists && !confirm('No team board in this folder yet. Create a new one here?')) return;
+          await folderStore('readwrite', (s) => s.put(dir, 'dir'));
+        }
+        appState.loginModal = false;
+        await useFolder(dir);
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('Could not open that folder.');
+      }
+    }
+    async function startSync() {
+      setInterval(syncNow, 5000);
+      if (!window.showDirectoryPicker || !window.indexedDB) return;
+      const dir = await folderStore('readonly', (s) => s.get('dir'));
+      if (!dir) return;
+      if ((await dir.queryPermission({ mode: 'readwrite' })) === 'granted') return useFolder(dir);
+      sync.waiting = dir; // editing stays locked until reconnected
+      render();
+    }
+    function renderSyncBar() {
+      const label = sync.waiting ? 'Reconnect shared folder to edit' : 'Connect shared folder';
+      return `<div class="fixed bottom-3 left-3 z-40 no-print text-xs font-bold">${
+        sync.dir
+          ? `<span id="syncStatus" class="px-3 py-2 rounded-lg bg-white border border-slate-200 shadow">${escapeHtml(sync.status)}</span> <button onclick="saveNow()" class="px-3 py-2 rounded-lg bg-slate-900 text-white shadow">Save</button>`
+          : `<button onclick="connectFolder()" class="px-3 py-2 rounded-lg bg-slate-900 text-white shadow">${label}</button>`
+      }</div>`;
+    }
+
+    function saveToLocalStorage() {
+      if (sync.dir) setTimeout(syncNow, 0);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.data));
+      } catch (e) {}
+    }
+
+    // Shared links and imported JSON are untrusted: fill defaults and make
+    // sure ids are safe to embed in inline handlers.
+    function normalizeScheduleData(raw) {
+      const data = { ...createDefaultData(), ...(raw || {}) };
+      if (data.brandTitle === 'Team Leave & Capacity Matrix') data.brandTitle = 'BIM_Leave Tracker';
+      const seen = new Set();
+      data.employees = (Array.isArray(data.employees) ? data.employees : [])
+        .filter((emp) => emp && typeof emp === 'object')
+        .map((emp, i) => {
+          let id = String(emp.id || '');
+          if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || seen.has(id)) id = `emp_${Date.now()}_${i}`;
+          seen.add(id);
+          const clean = {
+            ...emp,
+            id,
+            name: String(emp.name || 'Unnamed'),
+            role: String(emp.role || ''),
+            dept: String(emp.dept || ''),
+            leaves: emp.leaves && typeof emp.leaves === 'object' ? emp.leaves : {},
+            notes: emp.notes && typeof emp.notes === 'object' ? emp.notes : {},
+            overrides: emp.overrides && typeof emp.overrides === 'object' ? emp.overrides : {},
+          };
+          if (!clean.pinAuth && /^\d{4,8}$/.test(String(clean.pin || '').trim())) {
+            clean.pinAuth = createCredential(String(clean.pin).trim());
+          }
+          delete clean.pin;
+          return clean;
+        });
+      return data;
+    }
+
+    function hydrateInitialState() {
+      const hash = window.location.hash || '';
+      // 1. Hydrate schedule data from URL hash if present, else localStorage
+      let loadedFromSharedLink = false;
+      if (hash.includes('data=')) {
+        const dataPart = hash.split('data=')[1].split('&')[0];
+        const decoded = decodeStateFromHash(dataPart);
+        if (decoded) {
+          appState.data = decoded;
+          saveToLocalStorage();
+          loadedFromSharedLink = true;
+        }
+      }
+
+      if (!loadedFromSharedLink) {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.employees)) {
+              appState.data = {
+                ...createDefaultData(),
+                ...parsed,
+              };
+            }
+          }
+        } catch (e) {}
+      } else {
+        appState.data = {
+          ...createDefaultData(),
+          ...appState.data,
+        };
+      }
+
+      appState.data = normalizeScheduleData(appState.data);
+      saveToLocalStorage();
+
+      // 2. Hydrate session user
+      if (loadedFromSharedLink) {
+        // Shared colleague links open in Read-Only Guest mode until someone signs in
+        setAuthenticatedUser(null, false);
+        setTimeout(() => {
+          showToast('Shared schedule loaded · Sign in to edit your row', 'Sign In', () =>
+            openLoginModal()
+          );
+        }, 250);
+        return;
+      }
+
+      try {
+        const savedSession = sessionStorage.getItem(SESSION_USER_KEY);
+        if (savedSession) {
+          const parsedUser = JSON.parse(savedSession);
+          const matchedEmp = appState.data.employees.find(
+            (e) => e.id === parsedUser.id && (!e.isAdmin || appState.data.adminAuth)
+          );
+          if (matchedEmp) {
+            setAuthenticatedUser(matchedEmp, false);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. DATE, CALENDAR & METRIC HELPERS
+    // =========================================================================
+    function pad2(n) {
+      return n < 10 ? '0' + n : '' + n;
+    }
+
+    function formatDateKey(year, monthIndex, day) {
+      return `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+    }
+
+    function formatShortDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return `${MONTH_NAMES[m - 1].slice(0, 3)} ${d}`;
+    }
+
+    function isWeekendDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+      return appState.data.weekendMode === 'SAT_SUN'
+        ? dow === 0 || dow === 6
+        : dow === 5 || dow === 6;
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function dateFromKey(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function keyFromDate(dt) {
+      return formatDateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    }
+
+    function formatLongDate(dateKey) {
+      const dt = dateFromKey(dateKey);
+      return `${DAY_NAMES_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTH_NAMES[
+        dt.getMonth()
+      ].slice(0, 3)} ${dt.getFullYear()}`;
+    }
+
+    function forEachDateKey(startKey, endKey, fn) {
+      const cursor = dateFromKey(startKey <= endKey ? startKey : endKey);
+      const last = dateFromKey(startKey <= endKey ? endKey : startKey);
+      while (cursor <= last) {
+        fn(keyFromDate(cursor));
+        cursor.setDate(cursor.getDate() + 1);
+      }
+    }
+
+    // Resolve everything known about one leave bar (note, audit, day count, return date)
+    function getSpanDetails(empId, startKey, endKey) {
+      const emp = appState.data.employees.find((e) => e.id === empId);
+      if (!emp) return null;
+      const status = (emp.leaves && emp.leaves[startKey]) || 'EMPTY';
+      let note = '';
+      let override = '';
+      let dayCount = 0;
+      forEachDateKey(startKey, endKey, (key) => {
+        if (!note && emp.notes && emp.notes[key]) note = emp.notes[key];
+        if (!override && emp.overrides && emp.overrides[key]) override = emp.overrides[key];
+        if (emp.leaves && emp.leaves[key] === status) dayCount++;
+      });
+      // Back on the next working day that isn't more of the same leave
+      const back = dateFromKey(endKey);
+      for (let guard = 0; guard < 60; guard++) {
+        back.setDate(back.getDate() + 1);
+        const k = keyFromDate(back);
+        if (isWeekendDate(k)) continue;
+        if (emp.leaves && emp.leaves[k] && emp.leaves[k] !== 'WFH') continue;
+        break;
+      }
+      return {
+        emp,
+        status,
+        note,
+        override,
+        dayCount: Math.max(1, dayCount),
+        startKey,
+        endKey,
+        backKey: keyFromDate(back),
+      };
+    }
+
+    // Same span rules as the rendered bar: contiguous visible days with one status
+    function findSpanAround(emp, dateKey) {
+      const status = (emp.leaves && emp.leaves[dateKey]) || 'EMPTY';
+      if (status === 'EMPTY') return null;
+      const days = getVisibleMonthDays();
+      const idx = days.findIndex((d) => d.dateKey === dateKey);
+      if (idx === -1) return { startKey: dateKey, endKey: dateKey };
+      const at = (i) => (emp.leaves && emp.leaves[days[i].dateKey]) || 'EMPTY';
+      let s = idx;
+      let e = idx;
+      while (s > 0 && at(s - 1) === status) s--;
+      while (e < days.length - 1 && at(e + 1) === status) e++;
+      return { startKey: days[s].dateKey, endKey: days[e].dateKey };
+    }
+
+    function getVisibleMonthDays() {
+      const { year, month, weekendMode, hideWeekends } = appState.data;
+      const totalDays = new Date(year, month + 1, 0).getDate();
+      const todayKey = isoToday();
+      const list = [];
+
+      for (let d = 1; d <= totalDays; d++) {
+        const dt = new Date(year, month, d);
+        const dow = dt.getDay();
+        const dateKey = formatDateKey(year, month, d);
+        const isWeekend =
+          weekendMode === 'SAT_SUN' ? dow === 0 || dow === 6 : dow === 5 || dow === 6;
+
+        if (hideWeekends && isWeekend) continue;
+
+        list.push({
+          dayNum: d,
+          dow,
+          dayShort: DAY_NAMES_SHORT[dow],
+          dateKey,
+          isWeekend,
+          isToday: dateKey === todayKey,
+        });
+      }
+      return list;
+    }
+
+    function getFilteredEmployees() {
+      const q = appState.searchQuery.trim().toLowerCase();
+      return appState.data.employees.filter((emp) => {
+        const matchDept =
+          appState.deptFilter === 'ALL' || emp.dept === appState.deptFilter;
+        const matchQuery =
+          !q ||
+          emp.name.toLowerCase().includes(q) ||
+          emp.role.toLowerCase().includes(q) ||
+          emp.dept.toLowerCase().includes(q);
+        return matchDept && matchQuery;
+      });
+    }
+
+    // Leave year runs 1 Jan to 31 Dec. No carry-over.
+    function isoToday() {
+      const d = new Date();
+      return formatDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    function priorFor(emp, year) {
+      const v = emp.priorByYear && emp.priorByYear[year];
+      return Number(v !== undefined ? v : year === 2026 ? emp.priorAL : 0) || 0;
+    }
+
+    function computeEmployeeSummary(emp) {
+      const year = appState.data.year;
+      let alDays = 0;
+      let slDays = 0;
+      let wfhDays = 0;
+
+      Object.entries(emp.leaves || {}).forEach(([dateKey, status]) => {
+        if (!dateKey.startsWith(`${year}-`) || isWeekendDate(dateKey)) return;
+        if (status === 'AL') alDays += 1;
+        if (status === 'SL') slDays += 1;
+        if (status === 'WFH') wfhDays += 1;
+      });
+
+      const usedAL = priorFor(emp, year) + alDays;
+      const remainingAL = Math.max(0, (Number(emp.allowance) || 22) - usedAL);
+
+      return {
+        usedAL,
+        remainingAL,
+        slDays,
+        wfhDays,
+      };
+    }
+
+    function computeDailyCoverage(employees, days) {
+      const total = employees.length;
+      return days.map((day) => {
+        let onLeave = 0;
+        let wfh = 0;
+
+        employees.forEach((emp) => {
+          const st = (emp.leaves && emp.leaves[day.dateKey]) || 'EMPTY';
+          if (st === 'AL' || st === 'SL' || st === 'PH') {
+            onLeave += 1;
+          } else if (st === 'WFH') {
+            wfh += 1;
+          }
+        });
+
+        const available = Math.max(0, total - onLeave);
+        const inOffice = Math.max(0, total - onLeave - wfh);
+        const coveragePct = total > 0 ? Math.round((available / total) * 100) : 100;
+
+        return {
+          ...day,
+          onLeave,
+          wfh,
+          inOffice,
+          available,
+          coveragePct,
+        };
+      });
+    }
+
+    // Soft member colours. Only these values are ever written into the page.
+    const PASTELS = ['#f8c8c8', '#f9d5b3', '#faedb5', '#d9edbf', '#c3e6d3', '#c2e5e8', '#c9dcf5', '#d5d0f2', '#ead0ee', '#f6d0e0', '#e3d5c8', '#d8dee6'];
+    function openColorPicker(event, empId) {
+      event.stopPropagation();
+      if (sync.waiting) return;
+      const r = event.currentTarget.getBoundingClientRect();
+      appState.colorPicker = { empId, x: r.right + 8, y: Math.max(8, Math.min(r.top, window.innerHeight - 170)) };
+      render();
+    }
+    function closeColorPicker() {
+      appState.colorPicker = null;
+      render();
+    }
+    function setMemberColor(color) {
+      const emp = appState.data.employees.find((e) => e.id === appState.colorPicker.empId);
+      if (emp) {
+        if (color) emp.color = color;
+        else emp.color = '';
+        saveToLocalStorage();
+      }
+      closeColorPicker();
+    }
+    function renderColorPicker() {
+      const p = appState.colorPicker;
+      if (!p) return '';
+      return `<div class="fixed inset-0 z-50 no-print" onclick="closeColorPicker()">
+        <div onclick="event.stopPropagation()" style="position:fixed;left:${p.x}px;top:${p.y}px;width:168px" class="bg-white rounded-xl border border-slate-200 shadow-2xl p-3">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${PASTELS.map(
+            (c) => `<button type="button" aria-label="Colour ${c}" onclick="setMemberColor('${c}')" style="background:${c};width:28px;height:28px;border-radius:50%;border:1px solid rgba(15,23,42,.15)"></button>`
+          ).join('')}</div>
+          <button type="button" onclick="setMemberColor('')" class="mt-2 w-full text-xs font-bold text-slate-500">No colour</button>
+        </div></div>`;
+    }
+
+    function getInitials(name) {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+      return name.slice(0, 2).toUpperCase();
+    }
+
+    function showToast(message, actionLabel = null, actionFn = null) {
+      appState.toast = { message, actionLabel, actionFn };
+      renderToast();
+      if (appState.toastTimer) clearTimeout(appState.toastTimer);
+      appState.toastTimer = setTimeout(() => {
+        appState.toast = null;
+        renderToast();
+      }, 3600);
+    }
+
+    function notifyPermissionDenied(targetEmpName) {
+      if (!appState.currentUser) {
+        showToast(
+          'Read-Only Guest mode: Sign in to edit your own row.',
+          'Sign In',
+          () => openLoginModal()
+        );
+      } else {
+        showToast(
+          `Locked: You can only edit ${appState.currentUser.name}'s row. Contact Archie Manza for overrides.`,
+          'Switch User',
+          () => openLoginModal()
+        );
+      }
+    }
+
+    // =========================================================================
+    // 5. GANTT CONNECTED BARS MERGING, ADMIN OVERRIDE AUDIT & DRAG-PAINTING
+    // =========================================================================
+    function getDragCellSet() {
+      if (!appState.isDragging || !appState.dragStart || !appState.dragEnd) {
+        return new Set();
+      }
+      const emps = getFilteredEmployees();
+      const days = getVisibleMonthDays();
+
+      const r1 = emps.findIndex((e) => e.id === appState.dragStart.empId);
+      const r2 = emps.findIndex((e) => e.id === appState.dragEnd.empId);
+      const c1 = days.findIndex((d) => d.dateKey === appState.dragStart.dateKey);
+      const c2 = days.findIndex((d) => d.dateKey === appState.dragEnd.dateKey);
+
+      if (r1 === -1 || r2 === -1 || c1 === -1 || c2 === -1) return new Set();
+
+      const rMin = Math.min(r1, r2);
+      const rMax = Math.max(r1, r2);
+      const cMin = Math.min(c1, c2);
+      const cMax = Math.max(c1, c2);
+
+      const set = new Set();
+      for (let r = rMin; r <= rMax; r++) {
+        // Only highlight rows the active user actually has permission to modify
+        if (!canEditEmployeeRow(emps[r].id)) continue;
+        for (let c = cMin; c <= cMax; c++) {
+          set.add(`${emps[r].id}::${days[c].dateKey}`);
+        }
+      }
+      return set;
+    }
+
+    function setLeaveCell(empId, dateKey, status) {
+      if (!canEditEmployeeRow(empId)) return false;
+      const emp = appState.data.employees.find((e) => e.id === empId);
+      if (!emp) return false;
+      if (!emp.leaves) emp.leaves = {};
+      if (!emp.overrides) emp.overrides = {};
+
+      const isSubordinateOverride =
+        false;
+
+      if (!status || status === 'EMPTY') {
+        delete emp.leaves[dateKey];
+        if (emp.notes) delete emp.notes[dateKey];
+        delete emp.overrides[dateKey];
+      } else {
+        emp.leaves[dateKey] = status;
+        if (isSubordinateOverride) {
+          emp.overrides[dateKey] = `Overwritten by ${ADMIN_NAME} (Admin)`;
+        } else {
+          delete emp.overrides[dateKey];
+        }
+      }
+      return true;
+    }
+
+    function applyLeaveRange(empId, startDateKey, endDateKey, status, noteText) {
+      if (!canEditEmployeeRow(empId)) {
+        notifyPermissionDenied('');
+        return;
+      }
+      const emp = appState.data.employees.find((e) => e.id === empId);
+      if (!emp) return;
+      if (!emp.leaves) emp.leaves = {};
+      if (!emp.notes) emp.notes = {};
+      if (!emp.overrides) emp.overrides = {};
+
+      const isSubordinateOverride =
+        false;
+
+      const start = new Date(startDateKey + 'T00:00:00');
+      const end = new Date(endDateKey + 'T00:00:00');
+      const dMin = start <= end ? start : end;
+      const dMax = start <= end ? end : start;
+
+      const cursor = new Date(dMin);
+      let firstKey = null;
+      const replacingNote = status && status !== 'EMPTY' && noteText !== undefined;
+
+      while (cursor <= dMax) {
+        const key = formatDateKey(
+          cursor.getFullYear(),
+          cursor.getMonth(),
+          cursor.getDate()
+        );
+        // A span carries exactly one handover note: clear stale copies first
+        if (replacingNote) delete emp.notes[key];
+
+        const isSingle = dMin.getTime() === dMax.getTime();
+        if (isSingle || !isWeekendDate(key)) {
+          // Anchor the note on the first day that actually holds leave
+          if (!firstKey) firstKey = key;
+          if (!status || status === 'EMPTY') {
+            delete emp.leaves[key];
+            delete emp.notes[key];
+            delete emp.overrides[key];
+          } else {
+            emp.leaves[key] = status;
+            if (isSubordinateOverride) {
+              emp.overrides[key] = `Overwritten by ${ADMIN_NAME} (Admin)`;
+            } else {
+              delete emp.overrides[key];
+            }
+          }
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      if (firstKey && status && status !== 'EMPTY' && noteText !== undefined) {
+        if (noteText.trim()) {
+          emp.notes[firstKey] = noteText.trim();
+        } else {
+          delete emp.notes[firstKey];
+        }
+      }
+      saveToLocalStorage();
+    }
+
+    function onCellMouseDown(event, empId, dateKey) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      appState.popover = null;
+      appState.hoverTooltip = null;
+      appState.selectedCell = { empId, dateKey };
+
+      const emp = appState.data.employees.find((e) => e.id === empId);
+      if (!emp) return;
+
+      if (!canEditEmployeeRow(empId)) {
+        render();
+        notifyPermissionDenied(emp.name);
+        return;
+      }
+
+      if (appState.activeBrush === 'NONE') return render(); // select only, paint nothing
+
+      const currentStatus = (emp.leaves && emp.leaves[dateKey]) || 'EMPTY';
+
+      let targetStatus;
+      if (appState.activeBrush === 'CYCLE') {
+        const idx = STATUS_ORDER.indexOf(currentStatus);
+        targetStatus = STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
+      } else {
+        targetStatus =
+          currentStatus === appState.activeBrush ? 'EMPTY' : appState.activeBrush;
+      }
+
+      appState.isDragging = true;
+      appState.dragStart = { empId, dateKey };
+      appState.dragEnd = { empId, dateKey };
+      appState.dragStatus = targetStatus;
+      render();
+    }
+
+    function onCellMouseEnter(empId, dateKey) {
+      if (!appState.isDragging) return;
+      // Non-admin users can only drag horizontally along their own row
+      if (!isArchieAdmin() && empId !== appState.dragStart.empId) {
+        return;
+      }
+      if (
+        appState.dragEnd &&
+        appState.dragEnd.empId === empId &&
+        appState.dragEnd.dateKey === dateKey
+      ) {
+        return;
+      }
+      appState.dragEnd = { empId, dateKey };
+      if (!dragFrame) dragFrame = requestAnimationFrame(renderDragRows);
+    }
+
+    let dragFrame = 0;
+    function renderDragRows() {
+      dragFrame = 0;
+      if (!appState.isDragging) return;
+      const next = document.createElement('template');
+      next.innerHTML = renderGanttMatrix();
+      const oldRows = document.querySelectorAll('.grid-scroller tr');
+      const newRows = next.content.querySelectorAll('.grid-scroller tr');
+      if (!oldRows.length || oldRows.length !== newRows.length) return render();
+      newRows.forEach((row, i) => {
+        if (oldRows[i].outerHTML !== row.outerHTML) oldRows[i].replaceWith(row);
+      });
+    }
+
+    function onCellDoubleClick(event, empId, dateKey) {
+      event.stopPropagation();
+      const emp = appState.data.employees.find((e) => e.id === empId);
+      if (!emp) return;
+      if (!canEditEmployeeRow(empId)) {
+        notifyPermissionDenied(emp.name);
+        return;
+      }
+      openCellPopover(empId, dateKey);
+    }
+
+    function openCellPopover(empId, dateKey) {
+      const emp = appState.data.employees.find((e) => e.id === empId);
+      if (!emp || !canEditEmployeeRow(empId)) return;
+
+      const currentCellStatus = (emp.leaves && emp.leaves[dateKey]) || 'EMPTY';
+      const span = findSpanAround(emp, dateKey) || { startKey: dateKey, endKey: dateKey };
+      const startDate = span.startKey;
+      const endDate = span.endKey;
+      // Read the note/audit from anywhere in the span (matches what the bar shows)
+      const info = getSpanDetails(empId, startDate, endDate);
+      const note = (info && info.note) || '';
+      const overrideInfo = (info && info.override) || '';
+
+      appState.selectedCell = { empId, dateKey };
+      appState.popover = {
+        empId,
+        empName: emp.name,
+        isSubordinate: false,
+        startDate,
+        endDate,
+        status: currentCellStatus === 'EMPTY' ? 'AL' : currentCellStatus,
+        note,
+        overrideInfo,
+      };
+      render();
+    }
+
+    window.addEventListener('mouseup', () => {
+      if (!appState.isDragging) return;
+      const rangeSet = getDragCellSet();
+      const targetStatus = appState.dragStatus;
+      const startedOnWeekend = isWeekendDate(appState.dragStart.dateKey);
+      let modifiedSubordinate = false;
+
+      rangeSet.forEach((compound) => {
+        const [empId, dateKey] = compound.split('::');
+        if (rangeSet.size > 1 && !startedOnWeekend && isWeekendDate(dateKey)) {
+          return;
+        }
+        if (setLeaveCell(empId, dateKey, targetStatus)) {
+          if (false) {
+            modifiedSubordinate = true;
+          }
+        }
+      });
+
+      appState.isDragging = false;
+      appState.dragStart = null;
+      appState.dragEnd = null;
+      appState.dragStatus = null;
+      saveToLocalStorage();
+      render();
+
+      if (modifiedSubordinate) {
+        showToast('Admin override applied by Archie Manza');
+      }
+    });
+
+    // =========================================================================
+    // 6. EXCEL KEYBOARD NAVIGATION & SHORTCUTS
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        if (e.key === 'Escape' && (appState.popover || appState.handover)) {
+          appState.popover = null;
+          appState.handover = null;
+          render();
+        }
+        return;
+      }
+
+      if (appState.colorPicker) {
+        if (e.key === 'Escape') closeColorPicker();
+        return;
+      }
+
+      if (appState.handover) {
+        if (e.key === 'Escape') closeHandoverCard();
+        return;
+      }
+
+      if (
+        appState.popover ||
+        appState.memberModal ||
+        appState.loginModal ||
+        appState.shareModal
+      ) {
+        if (e.key === 'Escape') {
+          appState.popover = null;
+          appState.memberModal = null;
+          appState.loginModal = false;
+          appState.shareModal = false;
+          render();
+        }
+        return;
+      }
+
+      // Esc turns the brush off; Esc again brings the same brush back
+      if (e.key === 'Escape') {
+        if (e.repeat || appState.isDragging) return;
+        if (appState.activeBrush === 'NONE') {
+          setBrush(appState.lastBrush || 'AL');
+        } else {
+          appState.lastBrush = appState.activeBrush;
+          setBrush('NONE');
+        }
+        showToast(appState.activeBrush === 'NONE' ? 'Brush off (Esc to restore)' : 'Brush on');
+        return;
+      }
+
+      const emps = getFilteredEmployees();
+      const days = getVisibleMonthDays();
+      if (!emps.length || !days.length) return;
+
+      let r = emps.findIndex((emp) => emp.id === appState.selectedCell.empId);
+      let c = days.findIndex((d) => d.dateKey === appState.selectedCell.dateKey);
+      if (r === -1) r = 0;
+      if (c === -1) c = 0;
+
+      const curEmp = emps[r];
+      const curDay = days[c];
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
+        if (e.key === 'ArrowDown') r = Math.min(emps.length - 1, r + 1);
+        if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
+        if (e.key === 'ArrowRight' || e.key === 'Tab') {
+          c = Math.min(days.length - 1, c + 1);
+        }
+        appState.selectedCell = { empId: emps[r].id, dateKey: days[c].dateKey };
+        render();
+        return;
+      }
+
+      const k = e.key.toUpperCase();
+      const isEditKey =
+        ['A', 'S', 'W', 'H'].includes(k) ||
+        e.key === 'Delete' ||
+        e.key === 'Backspace' ||
+        e.key === 'Enter';
+
+      // Enter on someone else's leave opens their handover card (read-only)
+      if (e.key === 'Enter' && !canEditEmployeeRow(curEmp.id)) {
+        e.preventDefault();
+        const span = findSpanAround(curEmp, curDay.dateKey);
+        if (span) openHandoverCard(curEmp.id, span.startKey, span.endKey);
+        else notifyPermissionDenied(curEmp.name);
+        return;
+      }
+
+      if (isEditKey && !canEditEmployeeRow(curEmp.id)) {
+        e.preventDefault();
+        notifyPermissionDenied(curEmp.name);
+        return;
+      }
+
+      if (k === 'A') {
+        e.preventDefault();
+        setLeaveCell(curEmp.id, curDay.dateKey, 'AL');
+        saveToLocalStorage();
+        render();
+      } else if (k === 'S') {
+        e.preventDefault();
+        setLeaveCell(curEmp.id, curDay.dateKey, 'SL');
+        saveToLocalStorage();
+        render();
+      } else if (k === 'W') {
+        e.preventDefault();
+        setLeaveCell(curEmp.id, curDay.dateKey, 'WFH');
+        saveToLocalStorage();
+        render();
+      } else if (k === 'H') {
+        e.preventDefault();
+        setLeaveCell(curEmp.id, curDay.dateKey, 'PH');
+        saveToLocalStorage();
+        render();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        setLeaveCell(curEmp.id, curDay.dateKey, 'EMPTY');
+        saveToLocalStorage();
+        render();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        openCellPopover(curEmp.id, curDay.dateKey);
+      }
+    });
+
+    // =========================================================================
+    // 7. COLLEAGUE SHARING & ADMIN DIRECT LINK GENERATORS
+    // =========================================================================
+    function copyTextToClipboard(text, successMsg) {
+      const report = (ok) =>
+        showToast(ok ? successMsg : 'Copy blocked by the browser — select the text and press Ctrl+C');
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => report(true))
+          .catch(() => report(copyTextFallback(text)));
+      } else {
+        report(copyTextFallback(text));
+      }
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function buildColleagueShareUrl() {
+      const encoded = encodeStateToHash(appState.data);
+      const base = window.location.origin + window.location.pathname;
+      return `${base}#data=${encoded}`;
+    }
+
+    function openShareModal() {
+      const encoded = encodeStateToHash(appState.data);
+      window.location.hash = 'data=' + encoded;
+      appState.shareModal = true;
+      render();
+    }
+
+    function closeShareModal() {
+      appState.shareModal = false;
+      window.history.replaceState(null, '', window.location.pathname);
+      render();
+    }
+
+    function exportCsvExcel() {
+      const days = getVisibleMonthDays();
+      const emps = getFilteredEmployees();
+      const monthLabel = `${MONTH_NAMES[appState.data.month]}_${appState.data.year}`;
+
+      const headers = [
+        'Name',
+        'Role',
+        'Department',
+        'Annual Allowance',
+        'AL Used',
+        'AL Remaining',
+        'SL Days',
+        'WFH Days',
+        ...days.map((d) => `${d.dateKey} (${d.dayShort})`),
+      ];
+
+      const rows = emps.map((emp) => {
+        const sum = computeEmployeeSummary(emp);
+        const cells = days.map((d) => (emp.leaves && emp.leaves[d.dateKey]) || '');
+        return [
+          emp.name,
+          emp.role,
+          emp.dept,
+          emp.allowance,
+          sum.usedAL,
+          sum.remainingAL,
+          sum.slDays,
+          sum.wfhDays,
+          ...cells,
+        ]
+          .map((val) => {
+            const s = String(val ?? '');
+            return s.includes(',') ? `"${s}"` : s;
+          })
+          .join(',');
+      });
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `BIM_Leave Tracker_${monthLabel}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Exported Excel CSV file');
+    }
+
+    function exportJsonBackup() {
+      const monthLabel = `${MONTH_NAMES[appState.data.month]}_${appState.data.year}`;
+      const blob = new Blob([JSON.stringify(appState.data, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `BIM_Leave Tracker_${monthLabel}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON schedule backup');
+    }
+
+    function triggerImportJson() {
+      const input = document.getElementById('jsonImportInput');
+      if (input) input.click();
+    }
+
+    function handleImportJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if ((sync.dir || sync.waiting) && !isArchieAdmin()) return showToast('Only the admin can import into the shared board.');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.employees)) {
+            appState.data = normalizeScheduleData(parsed);
+            saveToLocalStorage();
+            render();
+            showToast('Imported schedule from JSON file');
+          } else {
+            showToast('Invalid schedule JSON format');
+          }
+        } catch (err) {
+          showToast('Could not parse JSON file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetDemoSchedule() {
+      if (!isArchieAdmin()) {
+        showToast('Only Archie Manza (Admin) can clear the team schedule.', 'Admin Login', () =>
+          openLoginModal()
+        );
+        return;
+      }
+      const typed = prompt('This clears every member and all leave for the whole team.\nA backup JSON downloads first.\n\nType CLEAR to continue.');
+      if (typed !== 'CLEAR') return showToast('Nothing was cleared.');
+      exportJsonBackup();
+      const adminAuth = appState.data.adminAuth;
+      appState.data = createDefaultData();
+      appState.data.adminAuth = adminAuth;
+      window.history.replaceState(null, '', window.location.pathname);
+      saveToLocalStorage();
+      render();
+      showToast('Cleared roster back to 0 rows');
+    }
+
+    // =========================================================================
+    // 8. TOOLTIP & TOAST RENDERERS
+    // =========================================================================
+    function showPillTooltip(event, empId, startKey, endKey) {
+      if (appState.isDragging || appState.popover || appState.handover) return;
+      const info = getSpanDetails(empId, startKey, endKey);
+      if (!info) return;
+      const st = LEAVE_STATUS[info.status] || LEAVE_STATUS.EMPTY;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const editable = canEditEmployeeRow(empId);
+      appState.hoverTooltip = {
+        titleText: `${info.emp.name} — ${st.label} (${info.dayCount}d)`,
+        dateSpanText:
+          startKey === endKey
+            ? formatShortDate(startKey)
+            : `${formatShortDate(startKey)} to ${formatShortDate(endKey)}`,
+        noteText: info.note,
+        overrideText: info.override,
+        hintText: info.note
+          ? editable
+            ? 'Click the note icon to view & copy · Dbl-click to edit'
+            : 'Click to view & copy handover note'
+          : editable
+          ? 'Dbl-click to add a handover note'
+          : '',
+        x: Math.min(window.innerWidth - 270, Math.max(12, rect.left)),
+        y: rect.top - 8,
+      };
+      renderTooltip();
+    }
+
+    function hideBarTooltip() {
+      if (!appState.hoverTooltip) return;
+      appState.hoverTooltip = null;
+      renderTooltip();
+    }
+
+    function renderTooltip() {
+      const container = document.getElementById('tooltip-layer');
+      if (!container) return;
+      const t = appState.hoverTooltip;
+      if (!t) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = `
+        <div
+          style="left: ${t.x}px; top: ${t.y}px; transform: translateY(-100%);"
+          class="fixed z-50 pointer-events-none bg-slate-900 text-white rounded-lg px-3 py-2 shadow-xl border border-slate-700 max-w-[265px]"
+        >
+          <div class="text-xs font-extrabold tracking-tight">${escapeHtml(t.titleText)}</div>
+          <div class="text-[11px] text-slate-300 mt-0.5 tabular">${escapeHtml(t.dateSpanText)}</div>
+          ${
+            t.noteText
+              ? `<div class="mt-1 pt-1 border-t border-slate-700/80">
+                  <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Handover note</div>
+                  <div class="tooltip-note text-[11px] text-amber-300">${escapeHtml(t.noteText)}</div>
+                </div>`
+              : ''
+          }
+          ${
+            t.overrideText
+              ? `<div class="text-[10px] font-bold text-[#ff857a] mt-1 pt-1 border-t border-slate-700/80 flex items-center gap-1">
+                  <span>&#9733;</span><span>${escapeHtml(t.overrideText)}</span>
+                </div>`
+              : ''
+          }
+          ${
+            t.hintText
+              ? `<div class="text-[10px] text-slate-400 mt-1 pt-1 border-t border-slate-700/80">${escapeHtml(t.hintText)}</div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    function handleToastAction() {
+      if (appState.toast && typeof appState.toast.actionFn === 'function') {
+        const fn = appState.toast.actionFn;
+        appState.toast = null;
+        renderToast();
+        fn();
+      }
+    }
+
+    function renderToast() {
+      const container = document.getElementById('toast-layer');
+      if (!container) return;
+      if (!appState.toast) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = `
+        <div class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-[#e63e2f] flex-shrink-0"></span>
+          <span>${escapeHtml(appState.toast.message)}</span>
+          ${
+            appState.toast.actionLabel
+              ? `<button onclick="handleToastAction()" class="px-2.5 py-1 rounded-md bg-[#e63e2f] hover:bg-[#cf3325] text-white font-bold text-[11px] whitespace-nowrap">${appState.toast.actionLabel}</button>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. UI RENDERING (IDENTITY PILL, HEADER, GANTT MATRIX, MODALS)
+    // =========================================================================
+    function renderIdentityPill() {
+      return '';
+    }
+
+    function renderHeader() {
+      const monthTitle = `${MONTH_NAMES[appState.data.month]} ${appState.data.year}`;
+      const departments = [
+        'ALL',
+        ...Array.from(new Set(appState.data.employees.map((e) => e.dept))),
+      ];
+      const admin = isArchieAdmin();
+      const brandTitle = (appState.data.brandTitle || 'BIM_Leave Tracker').trim();
+      const brandLogo = appState.data.brandLogo || '';
+      const escapedBrandTitle = brandTitle.replace(/"/g, '&quot;');
+
+      return `
+        <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 no-print w-full">
+          <div class="w-full flex flex-col gap-3">
+            <!-- Top Row: Brand, Identity Session Pill, Month Nav, Share & Export -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- Brand & Title -->
+              <div class="flex items-center gap-3">
+                <input
+                  id="adminLogoUploadInput"
+                  type="file"
+                  accept="image/*"
+                  onchange="handleAdminLogoUpload(event)"
+                  class="hidden"
+                />
+                <button
+                  type="button"
+                  onclick="handleBrandLogoClick()"
+                  title="${
+                    admin
+                      ? brandLogo
+                        ? 'Admin: Click to replace logo (Right-click or clear in modal to reset LT)'
+                        : 'Admin: Click to upload custom logo'
+                      : 'Team Badge'
+                  }"
+                  class="relative group w-9 h-9 rounded-xl ${
+                    brandLogo
+                      ? 'bg-white border border-slate-200 overflow-hidden'
+                      : 'bg-[#e63e2f] text-white'
+                  } flex items-center justify-center font-extrabold text-sm tracking-tight shadow-xs flex-shrink-0 transition-transform ${
+                    admin ? 'cursor-pointer hover:scale-[1.03] ring-0 hover:ring-2 hover:ring-[#e63e2f]/40' : 'cursor-default'
+                  }"
+                >
+                  ${
+                    brandLogo
+                      ? `<img
+                          src="${escapeHtml(brandLogo)}"
+                          alt="${escapedBrandTitle} Logo"
+                          onerror="handleBrokenBrandLogo()"
+                          class="w-full h-full object-contain p-0.5"
+                        />`
+                      : `<span>LT</span>`
+                  }
+                  ${
+                    admin
+                      ? `<span class="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-slate-900/75 text-white text-[9px] font-extrabold uppercase tracking-wider flex items-center justify-center rounded-xl">
+                          Logo
+                        </span>`
+                      : ''
+                  }
+                </button>
+                <div>
+                  <div class="flex items-center gap-2">
+                    ${
+                      admin && appState.editingTitle
+                        ? `<input
+                            id="adminTitleInput"
+                            type="text"
+                            value="${escapedBrandTitle}"
+                            onkeydown="handleTitleInputKeydown(event)"
+                            onblur="commitAdminTitle(this.value)"
+                            placeholder="Enter tracker title..."
+                            class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 bg-[#fef2f2] border border-[#e63e2f] rounded-lg px-2 py-0.5 focus:outline-none min-w-[210px] sm:min-w-[280px]"
+                          />`
+                        : `<h1
+                            ${
+                              admin
+                                ? `onclick="startEditingTitle()" title="Admin: Click to edit title"`
+                                : ''
+                            }
+                            class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 ${
+                              admin
+                                ? 'cursor-pointer hover:text-[#e63e2f] hover:underline decoration-dashed underline-offset-4 transition-colors'
+                                : ''
+                            }"
+                          >
+                            ${escapeHtml(brandTitle)}
+                          </h1>`
+                    }
+                    ${
+                      admin && brandLogo
+                        ? `<button
+                            type="button"
+                            onclick="resetBrandLogoToLT()"
+                            title="Reset logo back to LT badge"
+                            class="text-[10px] font-bold text-slate-400 hover:text-[#e63e2f] px-1.5 py-0.5 rounded border border-slate-200 hover:border-rose-200 transition-colors"
+                          >
+                            Reset LT
+                          </button>`
+                        : ''
+                    }
+                    <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                      Gantt Timeline
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500">
+                    ${
+                      admin
+                        ? 'Open board: anyone can edit any row'
+                        : appState.currentUser
+                        ? `Signed in as ${escapeHtml(appState.currentUser.name)}: Drag across your row to log leave`
+                        : 'Sign in with your name to edit your row, or continue as Archie Manza (Admin)'
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <!-- Right Controls: Identity Pill + Month Switcher + Share & Export -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${renderIdentityPill()}
+
+                <div class="h-5 w-px bg-slate-200 mx-0.5 hidden lg:block"></div>
+
+                <!-- Month / Year Switcher -->
+                <div class="inline-flex items-center bg-[#f8fafc] border border-slate-200 rounded-lg p-0.5">
+                  <button
+                    onclick="stepMonth(-1)"
+                    class="px-2.5 py-1 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition-colors"
+                    title="Previous Month"
+                  >&larr;</button>
+                  <span class="px-3 py-1 text-xs font-extrabold text-slate-900 min-w-[130px] text-center tabular">
+                    ${monthTitle}
+                  </span>
+                  <button
+                    onclick="stepMonth(1)"
+                    class="px-2.5 py-1 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition-colors"
+                    title="Next Month"
+                  >&rarr;</button>
+                </div>
+
+                <button
+                  onclick="jumpToToday()"
+                  class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Today
+                </button>
+
+                <!-- Share with Colleagues CTA -->
+                <button
+                  onclick="openShareModal()"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#e63e2f] hover:bg-[#cf3325] text-white text-xs font-bold shadow-xs transition-all"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                  </svg>
+                  <span>Share</span>
+                </button>
+
+                <button
+                  onclick="exportCsvExcel()"
+                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  title="Download Excel CSV"
+                >
+                  CSV
+                </button>
+
+                <button
+                  onclick="exportJsonBackup()"
+                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  title="Save JSON Backup"
+                >
+                  JSON
+                </button>
+
+                <button
+                  onclick="triggerImportJson()"
+                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  title="Load JSON File"
+                >
+                  Load
+                </button>
+                <input
+                  id="jsonImportInput"
+                  type="file"
+                  accept=".json"
+                  onchange="handleImportJsonFile(event)"
+                  class="hidden"
+                />
+
+                <button
+                  onclick="window.print()"
+                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  title="Print or Save PDF"
+                >
+                  Print
+                </button>
+              </div>
+            </div>
+
+            <!-- Second Row: Active Paint Brush Palette + Filters & Admin Member Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+              <!-- Paint Brush Tools -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                  Brush:
+                </span>
+
+                ${['AL', 'SL', 'WFH', 'PH', 'EMPTY', 'CYCLE']
+                  .map((key) => {
+                    const isActive = appState.activeBrush === key;
+                    if (key === 'CYCLE') {
+                      return `
+                        <button
+                          onclick="setBrush('CYCLE')"
+                          class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                            isActive
+                              ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                              : 'bg-[#f8fafc] text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }"
+                        >
+                          Click-Cycle
+                        </button>
+                      `;
+                    }
+                    const st = LEAVE_STATUS[key];
+                    const label = key === 'EMPTY' ? 'Eraser' : `${st.code} (${st.label})`;
+                    return `
+                      <button
+                        onclick="setBrush('${key}')"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                          isActive
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }"
+                      >
+                        <span class="w-2.5 h-2.5 rounded-sm ${st.swatchClass}"></span>
+                        <span>${label}</span>
+                        <kbd class="text-[10px] px-1 rounded font-mono ${
+                          isActive
+                            ? 'bg-slate-700 text-slate-200'
+                            : 'bg-slate-100 text-slate-500'
+                        }">${st.shortcut}</kbd>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <!-- Right Filters & Member Management -->
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                  <input
+                    type="text"
+                    value="${appState.searchQuery}"
+                    oninput="setSearch(this.value)"
+                    placeholder="Filter member..."
+                    class="text-xs rounded-lg border border-slate-200 bg-[#f8fafc] pl-3 pr-7 py-1.5 w-36 sm:w-44 text-slate-800 focus:outline-none focus:border-[#e63e2f] focus:bg-white"
+                  />
+                  ${
+                    appState.searchQuery
+                      ? `<button onclick="setSearch('')" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold">&times;</button>`
+                      : ''
+                  }
+                </div>
+
+                <select
+                  onchange="setDept(this.value)"
+                  class="text-xs font-semibold rounded-lg border border-slate-200 bg-[#f8fafc] px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-[#e63e2f]"
+                >
+                  ${departments
+                    .map(
+                      (d) =>
+                        `<option value="${d}" ${
+                          d === appState.deptFilter ? 'selected' : ''
+                        }>${d === 'ALL' ? 'All Departments' : d}</option>`
+                    )
+                    .join('')}
+                </select>
+
+                <button
+                  onclick="toggleWorkweek()"
+                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-[#f8fafc] text-slate-700 hover:bg-slate-100 transition-colors"
+                >
+                  Wknd: <span class="font-extrabold">${
+                    appState.data.weekendMode === 'SAT_SUN' ? 'Sat/Sun' : 'Fri/Sat'
+                  }</span>
+                </button>
+
+                <button
+                  onclick="toggleHideWeekends()"
+                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                    appState.data.hideWeekends
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-[#f8fafc] text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }"
+                >
+                  ${appState.data.hideWeekends ? 'Show Weekends' : 'Hide Weekends'}
+                </button>
+
+                <button
+                  onclick="openAddMemberModal()"
+                  class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors"
+                >
+                  + Add Member
+                </button>
+
+                ${
+                  admin
+                    ? `
+                      <button
+                        onclick="resetDemoSchedule()"
+                        class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors"
+                        title="Clear Roster"
+                      >
+                        Clear All
+                      </button>
+                    `
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderGanttMatrix() {
+      const employees = getFilteredEmployees();
+      const days = getVisibleMonthDays();
+      const dailyCoverage = computeDailyCoverage(employees, days);
+      const dragSet = getDragCellSet();
+      const admin = isArchieAdmin();
+
+      return `
+        <main class="flex-1 overflow-auto grid-scroller bg-white relative" style="height: calc(100vh - 126px); min-height: 440px;">
+          <table class="border-collapse w-max min-w-full text-left">
+            <!-- STICKY HEADER ROW -->
+            <thead>
+              <tr class="sticky-top border-b border-slate-200">
+                <th class="sticky-left-1 sticky-corner w-[224px] min-w-[224px] px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-r border-slate-200">
+                  Team Member (${employees.length})
+                </th>
+
+                <th class="sticky-left-2 sticky-corner sticky-left-shadow w-[116px] min-w-[116px] px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-r border-slate-200">
+                  Department
+                </th>
+
+                ${days
+                  .map((d) => {
+                    const bg = d.isToday
+                      ? 'bg-[#fef2f2]'
+                      : d.isWeekend
+                      ? 'bg-[#f8fafc]'
+                      : 'bg-[#f8fafc]';
+                    const textColor = d.isToday
+                      ? 'text-[#e63e2f]'
+                      : d.isWeekend
+                      ? 'text-slate-400'
+                      : 'text-slate-700';
+
+                    return `
+                      <th class="w-[46px] min-w-[46px] py-2 text-center border-r border-slate-200 ${bg} relative">
+                        ${
+                          d.isToday
+                            ? `<span class="absolute top-0 left-0 right-0 h-[2.5px] bg-[#e63e2f]"></span>`
+                            : ''
+                        }
+                        <div class="text-[10px] font-semibold uppercase tracking-wide ${
+                          d.isToday ? 'text-[#e63e2f]' : 'text-slate-400'
+                        }">${d.dayShort}</div>
+                        <div class="text-xs font-extrabold mt-0.5 tabular ${textColor}">${d.dayNum}</div>
+                      </th>
+                    `;
+                  })
+                  .join('')}
+
+                <th class="sticky-right-1 sticky-corner sticky-right-shadow w-[56px] min-w-[56px] py-2.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-l border-r border-slate-200" title="Annual Leave Used">
+                  AL Used
+                </th>
+                <th class="sticky-right-2 sticky-corner w-[56px] min-w-[56px] py-2.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-r border-slate-200" title="Annual Leave Remaining">
+                  AL Left
+                </th>
+                <th class="sticky-right-3 sticky-corner w-[44px] min-w-[44px] py-2.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-r border-slate-200" title="Sick Leave Days">
+                  SL
+                </th>
+                <th class="sticky-right-4 sticky-corner w-[44px] min-w-[44px] py-2.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-500" title="Work From Home Days">
+                  WFH
+                </th>
+              </tr>
+            </thead>
+
+            <!-- TEAM MEMBER ROWS -->
+            <tbody>
+              ${
+                employees.length === 0
+                  ? `
+                    <tr>
+                      <td colspan="${days.length + 6}" class="py-16 px-6 text-center bg-slate-50/40">
+                        <div class="max-w-md mx-auto flex flex-col items-center gap-2.5">
+                          <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-500 font-extrabold text-base flex items-center justify-center shadow-2xs">
+                            +
+                          </div>
+                          <div class="text-sm font-extrabold text-slate-900">
+                            No team member rows yet (0 rows)
+                          </div>
+                          <p class="text-xs text-slate-500 leading-relaxed">
+                            Click <span class="font-bold text-slate-700">+ Add Member</span> to append your first row to the Gantt timeline. Each member gets a unique ID and a 4-digit PIN to sign in and edit their own row.
+                          </p>
+                          <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+                            <button
+                              onclick="openAddMemberModal()"
+                              class="px-3.5 py-2 rounded-lg bg-[#e63e2f] hover:bg-[#cf3325] text-white text-xs font-bold shadow-xs transition-colors"
+                            >
+                              + Add First Member
+                            </button>
+                            ${
+                              !admin
+                                ? `<button
+                                    onclick="loginAsArchieInstant()"
+                                    class="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+                                  >
+                                    Sign In as Archie Manza (Admin)
+                                  </button>`
+                                : ''
+                            }
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  `
+                  : employees
+                      .map((emp) => {
+                        const summary = computeEmployeeSummary(emp);
+                        const lowBalance = summary.remainingAL <= 4;
+                        const rowEditable = canEditEmployeeRow(emp.id);
+                        const isSelfRow =
+                          appState.currentUser && appState.currentUser.id === emp.id;
+                        const isEmpAdmin = false;
+
+                        const effectiveStatuses = days.map((d) => {
+                          const compound = `${emp.id}::${d.dateKey}`;
+                          if (dragSet.has(compound)) {
+                            return appState.dragStatus;
+                          }
+                          return (emp.leaves && emp.leaves[d.dateKey]) || 'EMPTY';
+                        });
+
+                        return `
+                          <tr class="emp-row ${
+                            isSelfRow ? 'emp-row-self' : ''
+                          } h-[46px] border-b border-slate-200 bg-white group">
+                            <!-- Left Sticky 1: Avatar, Name, Role, Lock/Edit Badge -->
+                            <td class="sticky-left-1 w-[224px] min-w-[224px] px-3.5 border-r border-slate-200">
+                              <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                  <button type="button" onclick="openColorPicker(event, '${emp.id}')" title="Choose colour"
+                                    style="${PASTELS.includes(emp.color) ? `background:${emp.color};color:#0f172a;border-color:rgba(15,23,42,.12)` : ''}"
+                                    class="w-7 h-7 rounded-full cursor-pointer ${
+                                      isSelfRow ? 'bg-slate-900 text-white' : 'bg-slate-100 border border-slate-200 text-slate-700'
+                                    } font-extrabold text-[11px] flex items-center justify-center flex-shrink-0">
+                                    ${escapeHtml(getInitials(emp.name))}
+                                  </button>
+                                  <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                      <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(emp.name)}</span>
+                                      ${
+                                        isSelfRow
+                                          ? `<span class="px-1.5 py-0.2 rounded bg-slate-900 text-white text-[9px] font-extrabold uppercase tracking-wide flex-shrink-0">You</span>`
+                                          : ''
+                                      }
+                                      ${
+                                        !rowEditable
+                                          ? `<span title="Locked row" class="text-slate-400 text-[11px] flex-shrink-0">&#128274;</span>`
+                                          : ''
+                                      }
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate">${escapeHtml(emp.role)}</div>
+                                  </div>
+                                </div>
+                                ${
+                                  admin
+                                    ? `
+                                      <button
+                                        onclick="openEditMemberModal('${emp.id}')"
+                                        class="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-opacity no-print"
+                                        title="Admin: Edit Member & PIN"
+                                      >
+                                        Edit
+                                      </button>
+                                    `
+                                    : ''
+                                }
+                              </div>
+                            </td>
+
+                            <!-- Left Sticky 2: Department Badge -->
+                            <td class="sticky-left-2 sticky-left-shadow w-[116px] min-w-[116px] px-3 border-r border-slate-200">
+                              <span class="inline-block text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-full">
+                                ${escapeHtml(emp.dept)}
+                              </span>
+                            </td>
+
+                            <!-- Gantt Connected Timeline Cells -->
+                            ${days
+                              .map((d, idx) => {
+                                const statusKey = effectiveStatuses[idx];
+                                const st = LEAVE_STATUS[statusKey];
+                                const compound = `${emp.id}::${d.dateKey}`;
+                                const isDragCell = dragSet.has(compound);
+                                const isSelected =
+                                  appState.selectedCell.empId === emp.id &&
+                                  appState.selectedCell.dateKey === d.dateKey;
+
+                                const cellBg = d.isToday
+                                  ? 'bg-[#fef2f2]/45'
+                                  : d.isWeekend
+                                  ? 'bg-[#f8fafc]'
+                                  : 'bg-white';
+
+                                let ganttBarHtml = '';
+                                if (statusKey !== 'EMPTY') {
+                                  const prevStatus =
+                                    idx > 0 ? effectiveStatuses[idx - 1] : 'EMPTY';
+                                  const isStart = prevStatus !== statusKey;
+
+                                  let spanDays = 1;
+                                  let endDateKey = d.dateKey;
+                                  let blockNote =
+                                    (emp.notes && emp.notes[d.dateKey]) || '';
+                                  let blockOverride =
+                                    (emp.overrides && emp.overrides[d.dateKey]) || '';
+
+                                  if (isStart) {
+                                    while (
+                                      idx + spanDays < days.length &&
+                                      effectiveStatuses[idx + spanDays] === statusKey
+                                    ) {
+                                      const stepKey = days[idx + spanDays].dateKey;
+                                      endDateKey = stepKey;
+                                      if (!blockNote && emp.notes && emp.notes[stepKey]) {
+                                        blockNote = emp.notes[stepKey];
+                                      }
+                                      if (
+                                        !blockOverride &&
+                                        emp.overrides &&
+                                        emp.overrides[stepKey]
+                                      ) {
+                                        blockOverride = emp.overrides[stepKey];
+                                      }
+                                      spanDays++;
+                                    }
+                                  }
+
+                                  const barLabel =
+                                    spanDays === 1
+                                      ? st.code
+                                      : spanDays === 2
+                                      ? `${spanDays}d ${st.code}`
+                                      : `${spanDays}d ${st.code} · ${formatShortDate(
+                                          d.dateKey
+                                        )}–${formatShortDate(endDateKey)}`;
+
+                                  const spanWidthCalc = `calc(${spanDays * 100}% + ${
+                                    (spanDays - 1) * 1
+                                  }px - 8px)`;
+
+                                  if (isStart) {
+                                    const pillArgs = `'${emp.id}', '${d.dateKey}', '${endDateKey}'`;
+                                    // Bars you can't edit open the handover card on click
+                                    const readOnlyNote = !rowEditable;
+
+                                    ganttBarHtml = `
+                                      <div
+                                        style="
+                                          width: ${spanWidthCalc};
+                                          left: 4px;
+                                          background-color: ${st.bg};
+                                          color: ${st.text};
+                                          border: 1px solid ${st.border};
+                                        "
+                                        onmouseenter="showPillTooltip(event, ${pillArgs})"
+                                        onmouseleave="hideBarTooltip()"
+                                        ${
+                                          readOnlyNote
+                                            ? `onmousedown="onReadOnlyPillMouseDown(event, ${pillArgs})"`
+                                            : ''
+                                        }
+                                        class="gantt-pill ${
+                                          readOnlyNote ? 'is-readonly-note' : ''
+                                        } absolute top-1/2 -translate-y-1/2 h-[28px] rounded-full px-2.5 flex items-center justify-center text-[11px] font-extrabold tracking-tight shadow-2xs z-10 pointer-events-auto overflow-hidden whitespace-nowrap"
+                                      >
+                                        <span class="truncate text-center">${barLabel}</span>
+                                        ${
+                                          blockOverride || blockNote
+                                            ? `<span class="flex items-center gap-1 flex-shrink-0 ml-1.5">
+                                                ${
+                                                  blockOverride
+                                                    ? `<span class="w-2 h-2 rounded-full bg-[#e63e2f]"></span>`
+                                                    : ''
+                                                }
+                                                ${
+                                                  blockNote
+                                                    ? `<button
+                                                        type="button"
+                                                        aria-label="View handover note"
+                                                        class="pill-note-btn"
+                                                        onmousedown="onNoteIconMouseDown(event, ${pillArgs})"
+                                                        ondblclick="event.stopPropagation()"
+                                                      >
+                                                        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h7l3 3v8H3z"/><path d="M5.5 7.5h5M5.5 10.5h3.5"/></svg>
+                                                      </button>`
+                                                    : ''
+                                                }
+                                              </span>`
+                                            : ''
+                                        }
+                                      </div>
+                                    `;
+                                  }
+                                }
+
+                                return `
+                                  <td
+                                    onmousedown="onCellMouseDown(event, '${emp.id}', '${d.dateKey}')"
+                                    onmouseenter="onCellMouseEnter('${emp.id}', '${d.dateKey}')"
+                                    ondblclick="onCellDoubleClick(event, '${emp.id}', '${d.dateKey}')"
+                                    class="w-[46px] min-w-[46px] p-0 border-r border-slate-200 relative ${
+                                      rowEditable ? 'cursor-pointer' : 'cursor-not-allowed'
+                                    } ${cellBg} ${isSelected ? 'cell-selected' : ''} ${
+                                      isDragCell ? 'cell-drag-target' : ''
+                                    }"
+                                  >
+                                    ${ganttBarHtml}
+                                  </td>
+                                `;
+                              })
+                              .join('')}
+
+                            <!-- Right Sticky Summary Columns -->
+                            <td class="sticky-right-1 sticky-right-shadow w-[56px] min-w-[56px] text-center border-l border-r border-slate-200 text-xs font-bold text-slate-700 tabular">
+                              ${summary.usedAL}
+                            </td>
+
+                            <td class="sticky-right-2 w-[56px] min-w-[56px] text-center border-r border-slate-200 text-xs font-extrabold tabular ${
+                              lowBalance ? 'text-[#e63e2f]' : 'text-emerald-700'
+                            }">
+                              ${summary.remainingAL}
+                            </td>
+
+                            <td class="sticky-right-3 w-[44px] min-w-[44px] text-center border-r border-slate-200 text-xs font-semibold text-rose-700 tabular">
+                              ${summary.slDays > 0 ? summary.slDays : '–'}
+                            </td>
+
+                            <td class="sticky-right-4 w-[44px] min-w-[44px] text-center text-xs font-semibold text-emerald-700 tabular">
+                              ${summary.wfhDays > 0 ? summary.wfhDays : '–'}
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')
+              }
+            </tbody>
+
+            <!-- STICKY FOOTER SUMMARY ROWS -->
+            <tfoot>
+              <tr class="sticky-bottom-1 h-[34px] border-t-2 border-slate-200">
+                <td class="sticky-left-1 sticky-corner px-4 text-[11px] font-extrabold uppercase tracking-wider text-slate-600 border-r border-slate-200">
+                  On Leave / Away
+                </td>
+                <td class="sticky-left-2 sticky-corner sticky-left-shadow px-3 text-[11px] font-semibold text-slate-400 border-r border-slate-200">
+                  AL + SL + PH
+                </td>
+
+                ${dailyCoverage
+                  .map((dc) => {
+                    return `
+                      <td class="w-[46px] min-w-[46px] text-center border-r border-slate-200 text-xs font-extrabold tabular ${
+                        dc.isWeekend
+                          ? 'text-slate-300'
+                          : dc.onLeave > 0
+                          ? 'text-slate-900'
+                          : 'text-slate-400'
+                      }">
+                        ${dc.isWeekend ? '–' : dc.onLeave}
+                      </td>
+                    `;
+                  })
+                  .join('')}
+
+                <td colspan="4" class="sticky-right-4 sticky-corner sticky-right-shadow px-3 text-right text-[11px] font-bold text-slate-500 border-l border-slate-200">
+                  ${employees.length} Total Staff
+                </td>
+              </tr>
+
+              <tr class="sticky-bottom-2 h-[34px] border-t border-slate-200">
+                <td class="sticky-left-1 sticky-corner px-4 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 border-r border-slate-200">
+                  Available Capacity
+                </td>
+                <td class="sticky-left-2 sticky-corner sticky-left-shadow px-3 text-[11px] font-semibold text-slate-400 border-r border-slate-200">
+                  Office + WFH
+                </td>
+
+                ${dailyCoverage
+                  .map((dc) => {
+                    const lowCov = !dc.isWeekend && dc.coveragePct < 70;
+                    return `
+                      <td class="w-[46px] min-w-[46px] text-center border-r border-slate-200 relative ${
+                        lowCov ? 'bg-[#fef2f2]' : ''
+                      }">
+                        ${
+                          dc.isWeekend
+                            ? `<span class="text-xs text-slate-300 font-bold">–</span>`
+                            : `
+                              <div class="text-[11px] font-extrabold tabular leading-tight ${
+                                lowCov ? 'text-[#e63e2f]' : 'text-emerald-700'
+                              }">
+                                ${dc.available}
+                              </div>
+                              <div class="w-7 h-1 mx-auto mt-0.5 rounded-full bg-slate-200 overflow-hidden">
+                                <div
+                                  class="h-full ${lowCov ? 'bg-[#e63e2f]' : 'bg-emerald-500'}"
+                                  style="width: ${dc.coveragePct}%"
+                                ></div>
+                              </div>
+                            `
+                        }
+                      </td>
+                    `;
+                  })
+                  .join('')}
+
+                <td colspan="4" class="sticky-right-4 sticky-corner sticky-right-shadow px-3 text-right text-[11px] font-semibold text-slate-400 border-l border-slate-200">
+                  Note icon on a bar = handover · Dbl-click to edit
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </main>
+      `;
+    }
+
+    // =========================================================================
+    // 10. SIMPLE LOGIN MODAL, SHARE MODAL, CELL POPOVER & ADMIN MEMBER MODAL
+    // =========================================================================
+    function renderLoginModal() {
+      if (!appState.loginModal) return '';
+      if (!appState.data.adminAuth && window.location.hash !== '#setup') {
+        return `<div class="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4 no-print">
+          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-3 text-xs">
+            <h2 class="text-base font-extrabold text-slate-900">Connect to your team board</h2>
+            <p class="text-slate-500">Pick the shared folder first, then sign in with your name and PIN.</p>
+            <button type="button" onclick="connectFolder()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold">Connect shared folder</button>
+            <button type="button" onclick="closeLoginModal()" class="px-4 py-2 font-semibold">Cancel</button>
+          </div></div>`;
+      }
+      if (!appState.data.adminAuth) {
+        const box = 'w-full rounded-lg border border-slate-200 px-3 py-2';
+        return `<div class="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4 no-print">
+          <form onsubmit="submitAdminSetup(event)" class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-3 text-xs">
+            <h2 class="text-base font-extrabold text-slate-900">Set the admin key</h2>
+            <p class="text-slate-500">One time only. Keep it safe: it cannot be shown again.</p>
+            <button type="button" onclick="connectFolder()" class="underline font-bold">Team already set up? Connect the shared folder</button>
+            <input type="password" name="k1" required placeholder="New admin key (8+ characters)" class="${box}" />
+            <input type="password" name="k2" required placeholder="Repeat the key" class="${box}" />
+            <p class="text-rose-700 font-bold">${appState.loginError}</p>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold">Save key</button>
+            <button type="button" onclick="closeLoginModal()" class="px-4 py-2 font-semibold">Cancel</button>
+          </form></div>`;
+      }
+      const subordinates = appState.data.employees.filter(
+        (e) => !e.isAdmin && e.name.trim().toLowerCase() !== ADMIN_NAME.toLowerCase()
+      );
+
+      return `
+        <div onclick="closeLoginModal()" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
+          <div onclick="event.stopPropagation()" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-[#f8fafc]">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Who is editing?</h2>
+                <p class="text-xs text-slate-500">Sign in to unlock your own schedule row</p>
+              </div>
+              <button onclick="closeLoginModal()" class="w-7 h-7 rounded-lg hover:bg-slate-200/70 text-slate-500 font-bold">&times;</button>
+            </div>
+
+            <div class="p-5 space-y-4 text-xs">
+              <!-- Colleague Self-Edit Login Form -->
+              <form onsubmit="submitColleagueLogin(event)" class="space-y-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Select or Type Your Name</label>
+                  <input
+                    type="text"
+                    name="loginName"
+                    list="rosterNamesList"
+                    required
+                    placeholder="Type name (e.g. Sarah Jenkins or Archie Manza)..."
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:border-[#e63e2f]"
+                  />
+                  <datalist id="rosterNamesList">
+                    <option value="Archie Manza"></option>
+                    ${subordinates
+                      .map((emp) => `<option value="${escapeHtml(emp.name)}"></option>`)
+                      .join('')}
+                  </datalist>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="font-bold text-slate-700">PIN (admin: enter your admin key)</label>
+                    </div>
+                  <input
+                    type="password"
+                    name="loginPin"
+                    placeholder="Your PIN"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 font-mono font-bold tracking-widest focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+
+                ${
+                  appState.loginError
+                    ? `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px]">${appState.loginError}</div>`
+                    : ''
+                }
+
+                <div class="pt-2 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onclick="logoutUser(); closeLoginModal();"
+                    class="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  >
+                    View as Guest
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-xs"
+                  >
+                    Sign In to My Row
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShareModal() {
+      if (!appState.shareModal) return '';
+      const colleagueUrl = buildColleagueShareUrl();
+      
+      return `
+        <div onclick="closeShareModal()" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
+          <div onclick="event.stopPropagation()" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-[#f8fafc]">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Share Leave Schedule</h2>
+                <p class="text-xs text-slate-500">All leave bars, and notes travel in the link; PINs only as hashes</p>
+              </div>
+              <button onclick="closeShareModal()" class="w-7 h-7 rounded-lg hover:bg-slate-200/70 text-slate-500 font-bold">&times;</button>
+            </div>
+
+            <div class="p-5 space-y-4 text-xs">
+              <!-- 1. Colleague Link (Opens in Guest/Self-Edit Mode) -->
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-[#f8fafc] space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-slate-900">1. Colleague Share Link (Protected Rows)</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                    Self-Edit Only
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-500">
+                  Colleagues open in Read-Only mode and sign in with their name + PIN to edit only their own row.
+                </p>
+                <div class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readonly
+                    value="${colleagueUrl}"
+                    class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-600 focus:outline-none"
+                  />
+                  <button
+                    onclick="copyTextToClipboard('${colleagueUrl.replace(/'/g, "\\'")}', 'Copied Colleague Share Link')"
+                    class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold whitespace-nowrap"
+                  >
+                    Copy Link
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <button
+                    onclick="exportCsvExcel(); closeShareModal();"
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 font-semibold text-slate-700"
+                  >
+                    Download Excel CSV
+                  </button>
+                  <button
+                    onclick="exportJsonBackup(); closeShareModal();"
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 font-semibold text-slate-700"
+                  >
+                    Download JSON
+                  </button>
+                </div>
+                <button
+                  onclick="closeShareModal()"
+                  class="px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPopoverModal() {
+      const p = appState.popover;
+      if (!p) return '';
+
+      return `
+        <div onclick="closePopover()" class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
+          <div onclick="event.stopPropagation()" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-[#f8fafc]">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-sm font-extrabold text-slate-900">${escapeHtml(p.empName)}</h2>
+                  ${
+                    p.isSubordinate
+                      ? `<span class="px-1.5 py-0.5 rounded bg-[#e63e2f] text-white text-[9px] font-extrabold uppercase">Admin Override</span>`
+                      : ''
+                  }
+                </div>
+                <p class="text-xs text-slate-500">Edit leave span, status, or handover note</p>
+              </div>
+              <button onclick="closePopover()" class="w-7 h-7 rounded-lg hover:bg-slate-200/70 text-slate-500 font-bold">&times;</button>
+            </div>
+
+            <form onsubmit="submitPopoverForm(event)" class="p-5 space-y-4 text-xs">
+              ${
+                p.overrideInfo
+                  ? `<div class="p-2.5 rounded-lg bg-[#fef2f2] border border-rose-200 text-[#e63e2f] font-bold text-[11px]">
+                      Audit Log: ${escapeHtml(p.overrideInfo)}
+                    </div>`
+                  : ''
+              }
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1.5">Leave Status</label>
+                <div class="grid grid-cols-2 gap-2">
+                  ${['AL', 'SL', 'WFH', 'PH']
+                    .map((key) => {
+                      const st = LEAVE_STATUS[key];
+                      const selected = p.status === key;
+                      return `
+                        <label
+                          class="flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer font-bold transition-all ${
+                            selected
+                              ? 'border-[#e63e2f] bg-[#fef2f2]/50 text-slate-900'
+                              : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                          }"
+                        >
+                          <input
+                            type="radio"
+                            name="popStatus"
+                            value="${key}"
+                            ${selected ? 'checked' : ''}
+                            class="accent-[#e63e2f]"
+                          />
+                          <span class="w-2.5 h-2.5 rounded-sm ${st.swatchClass}"></span>
+                          <span>${st.code} &middot; ${st.label}</span>
+                        </label>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Start Date</label>
+                  <input
+                    type="date"
+                    name="popStart"
+                    value="${p.startDate}"
+                    required
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 font-semibold tabular focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">End Date</label>
+                  <input
+                    type="date"
+                    name="popEnd"
+                    value="${p.endDate}"
+                    required
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 font-semibold tabular focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="font-bold text-slate-700">Handover note <span class="font-semibold text-slate-400">(visible to the team)</span></label>
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <button type="button" onclick="insertHandoverTemplate()" class="font-bold text-[#e63e2f] hover:underline">Template</button>
+                    <button type="button" onclick="copyPopoverNote()" class="font-bold text-slate-500 hover:text-slate-800 hover:underline">Copy</button>
+                  </div>
+                </div>
+                <textarea
+                  name="popNote"
+                  rows="5"
+                  maxlength="${NOTE_MAX_LEN}"
+                  oninput="updateNoteCounter()"
+                  placeholder="Who's covering, ongoing work, deadlines, where files live, urgent contact…"
+                  class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 leading-relaxed resize-y focus:outline-none focus:border-[#e63e2f]"
+                >${escapeHtml(p.note)}</textarea>
+                <div id="pop-note-count" class="text-right text-[10px] text-slate-400 tabular">${p.note.length} / ${NOTE_MAX_LEN}</div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onclick="clearPopoverRange()"
+                  class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold"
+                >
+                  Clear Span
+                </button>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="closePopover()"
+                    class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-4 py-2 rounded-lg bg-[#e63e2f] hover:bg-[#cf3325] text-white font-bold shadow-xs"
+                  >
+                    ${p.isSubordinate ? 'Overwrite Span' : 'Save Leave Bar'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMemberModal() {
+      const m = appState.memberModal;
+      if (!m) return '';
+      const isEdit = m.mode === 'edit';
+      const defaultPin = '1234';
+      const emp = isEdit
+        ? appState.data.employees.find((e) => e.id === m.empId)
+        : {
+            name: '',
+            role: '',
+            dept: 'Operations',
+            pin: defaultPin,
+            allowance: 24,
+            priorAL: 0,
+          };
+
+      if (!emp) return '';
+
+      const isArchieRow = false;
+
+      return `
+        <div onclick="closeMemberModal()" class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
+          <div onclick="event.stopPropagation()" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-[#f8fafc]">
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">
+                  ${isEdit ? 'Edit Team Member Row' : 'Add Team Member Row'}
+                </h2>
+                <p class="text-xs text-slate-500">
+                  ${
+                    isEdit
+                      ? 'Update member details or leave quota'
+                      : 'Adds a new row to the board'
+                  }
+                </p>
+              </div>
+              <button onclick="closeMemberModal()" class="w-7 h-7 rounded-lg hover:bg-slate-200/70 text-slate-500 font-bold">&times;</button>
+            </div>
+
+            <form onsubmit="submitMemberForm(event)" class="p-5 space-y-4 text-xs">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-3">
+                  <label class="block font-bold text-slate-700 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    name="memName"
+                    value="${escapeHtml(emp.name)}"
+                    required
+                    placeholder="e.g. Nadia Al-Kuwari"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Role / Title</label>
+                  <input
+                    type="text"
+                    name="memRole"
+                    value="${escapeHtml(emp.role)}"
+                    required
+                    placeholder="e.g. BIM Specialist"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Department</label>
+                  <input
+                    type="text"
+                    name="memDept"
+                    value="${escapeHtml(emp.dept)}"
+                    required
+                    placeholder="e.g. Architecture"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Annual Allowance (Days)</label>
+                  <input
+                    type="number"
+                    name="memAllowance"
+                    value="${emp.allowance}"
+                    min="0"
+                    max="60"
+                    required
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 font-bold tabular focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">AL Used Prior to Calendar</label>
+                  <input
+                    type="number"
+                    name="memPriorAL"
+                    value="${priorFor(emp, appState.data.year)}"
+                    min="0"
+                    max="60"
+                    required
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-900 font-bold tabular focus:outline-none focus:border-[#e63e2f]"
+                  />
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                ${
+                  isEdit && !isArchieRow && isArchieAdmin()
+                    ? `<button type="button" onclick="removeMember('${emp.id}')" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold">Remove Row</button>`
+                    : `<span></span>`
+                }
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="closeMemberModal()"
+                    class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                  >
+                    ${isEdit ? 'Save Row Changes' : 'Append New Row'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. EVENT HANDLERS FOR LOGIN, TOOLBAR, POPOVER & MEMBER FORMS
+    // =========================================================================
+    function openLoginModal() {
+      if (sync.waiting) connectFolder();
+    }
+
+    function closeLoginModal() {
+      appState.loginModal = false;
+      appState.loginError = '';
+      render();
+    }
+
+    function toggleShowDemoPins() {
+      appState.showDemoPins = !appState.showDemoPins;
+      render();
+    }
+
+    function submitColleagueLogin(e) {
+      e.preventDefault();
+      const form = e.target;
+      const enteredName = form.loginName.value.trim();
+      const enteredPin = form.loginPin.value || '';
+
+      if (!enteredName) return;
+
+      const sameName = appState.data.employees.filter((emp) => nameKey(emp.name) === nameKey(enteredName));
+      const matchedEmp = sameName.find((emp) =>
+        emp.isAdmin
+          ? checkSecret(enteredPin, appState.data.adminAuth)
+          : emp.pinAuth
+          ? checkSecret(enteredPin.trim(), emp.pinAuth)
+          : enteredPin.trim() === '1234'
+      );
+      if (!matchedEmp) {
+        appState.loginError = 'Name and PIN do not match.';
+        render();
+        return;
+      }
+
+      setAuthenticatedUser(matchedEmp, true);
+      appState.loginModal = false;
+      appState.loginError = '';
+      render();
+      showToast(`Signed in as ${matchedEmp.name} (Self-Edit Only)`);
+    }
+
+    function stepMonth(delta) {
+      let m = appState.data.month + delta;
+      let y = appState.data.year;
+      if (m < 0) {
+        m = 11;
+        y -= 1;
+      } else if (m > 11) {
+        m = 0;
+        y += 1;
+      }
+      appState.data.month = m;
+      appState.data.year = y;
+      saveToLocalStorage();
+      render();
+    }
+
+    function jumpToToday() {
+      const now = new Date();
+      appState.data.year = now.getFullYear();
+      appState.data.month = now.getMonth();
+      appState.selectedCell.dateKey = isoToday();
+      saveToLocalStorage();
+      render();
+      showToast('Jumped to today');
+    }
+
+    function setBrush(brushKey) {
+      appState.activeBrush = brushKey;
+      render();
+    }
+
+    function handleBrandLogoClick() {
+      if (!isArchieAdmin()) return;
+      const input = document.getElementById('adminLogoUploadInput');
+      if (input) input.click();
+    }
+
+    function handleBrokenBrandLogo() {
+      appState.data.brandLogo = '';
+      saveToLocalStorage();
+      render();
+      showToast('Logo image could not load; restored LT badge');
+    }
+
+    function resetBrandLogoToLT() {
+      if (!isArchieAdmin()) return;
+      appState.data.brandLogo = '';
+      saveToLocalStorage();
+      render();
+      showToast('Restored default LT badge');
+    }
+
+    function handleAdminLogoUpload(event) {
+      if (!isArchieAdmin()) return;
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (PNG, JPG, WebP, SVG)');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const rawDataUrl = e.target && e.target.result;
+        if (typeof rawDataUrl !== 'string') return;
+
+        // Compress & resize via canvas to keep URL share links lightweight
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 128;
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressedUrl = canvas.toDataURL('image/png', 0.9);
+            appState.data.brandLogo = compressedUrl;
+          } catch (canvasErr) {
+            // Fallback for SVGs or canvases tainted by cross-origin restrictions
+            appState.data.brandLogo = rawDataUrl;
+          }
+          saveToLocalStorage();
+          render();
+          showToast('Updated custom logo');
+        };
+        img.onerror = () => {
+          appState.data.brandLogo = rawDataUrl;
+          saveToLocalStorage();
+          render();
+          showToast('Updated logo');
+        };
+        img.src = rawDataUrl;
+      };
+      reader.onerror = () => {
+        showToast('Could not read uploaded logo file');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function startEditingTitle() {
+      if (!isArchieAdmin()) return;
+      appState.editingTitle = true;
+      render();
+      setTimeout(() => {
+        const input = document.getElementById('adminTitleInput');
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }, 0);
+    }
+
+    function handleTitleInputKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.target.blur();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        appState.editingTitle = false;
+        render();
+      }
+    }
+
+    function commitAdminTitle(rawVal) {
+      if (!appState.editingTitle) return;
+      appState.editingTitle = false;
+      if (!isArchieAdmin()) {
+        render();
+        return;
+      }
+      const cleaned = (rawVal || '').trim();
+      const finalTitle = cleaned || 'BIM_Leave Tracker';
+      if (finalTitle !== appState.data.brandTitle) {
+        appState.data.brandTitle = finalTitle;
+        saveToLocalStorage();
+        showToast('Updated tracker title');
+      }
+      render();
+    }
+
+    function setDept(val) {
+      appState.deptFilter = val;
+      render();
+    }
+
+    function toggleWorkweek() {
+      appState.data.weekendMode =
+        appState.data.weekendMode === 'SAT_SUN' ? 'FRI_SAT' : 'SAT_SUN';
+      saveToLocalStorage();
+      render();
+      showToast(
+        `Weekend set to ${
+          appState.data.weekendMode === 'SAT_SUN' ? 'Saturday & Sunday' : 'Friday & Saturday'
+        }`
+      );
+    }
+
+    function toggleHideWeekends() {
+      appState.data.hideWeekends = !appState.data.hideWeekends;
+      saveToLocalStorage();
+      render();
+    }
+
+    function closePopover() {
+      appState.popover = null;
+      render();
+    }
+
+    // ---- Handover note card (read-only view + copy, for any viewer) ----
+    function openHandoverCard(empId, startKey, endKey) {
+      appState.hoverTooltip = null;
+      appState.popover = null;
+      appState.handover = { empId, startKey, endKey };
+      render();
+      const btn = document.getElementById('handover-copy-primary');
+      if (btn) btn.focus();
+    }
+
+    function closeHandoverCard() {
+      appState.handover = null;
+      render();
+    }
+
+    // Someone else's bar: a plain click opens the note instead of a "no permission" toast
+    function onReadOnlyPillMouseDown(event, empId, startKey, endKey) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openHandoverCard(empId, startKey, endKey);
+    }
+
+    // Note icon works for everyone, including the owner (without starting a paint-drag)
+    function onNoteIconMouseDown(event, empId, startKey, endKey) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openHandoverCard(empId, startKey, endKey);
+    }
+
+    function buildHandoverText(info, includeHeader) {
+      if (!includeHeader) return info.note;
+      const st = LEAVE_STATUS[info.status] || LEAVE_STATUS.EMPTY;
+      const away =
+        info.startKey === info.endKey
+          ? formatLongDate(info.startKey)
+          : `${formatLongDate(info.startKey)} – ${formatLongDate(info.endKey)}`;
+      return [
+        `Handover — ${info.emp.name} (${st.label})`,
+        `Away: ${away} (${info.dayCount} day${info.dayCount === 1 ? '' : 's'})`,
+        `Back: ${formatLongDate(info.backKey)}`,
+        '',
+        info.note || '(No handover note left)',
+      ].join('\n');
+    }
+
+    function copyHandover(includeHeader, btnId) {
+      const h = appState.handover;
+      if (!h) return;
+      const info = getSpanDetails(h.empId, h.startKey, h.endKey);
+      if (!info) return;
+      copyTextToClipboard(
+        buildHandoverText(info, includeHeader),
+        includeHeader ? 'Handover summary copied' : 'Handover note copied'
+      );
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        const original = btn.innerHTML;
+        btn.innerHTML = '&#10003; Copied';
+        btn.disabled = true;
+        setTimeout(() => {
+          if (document.body.contains(btn)) {
+            btn.innerHTML = original;
+            btn.disabled = false;
+          }
+        }, 1600);
+      }
+    }
+
+    function editFromHandover() {
+      const h = appState.handover;
+      if (!h || !canEditEmployeeRow(h.empId)) return;
+      appState.handover = null;
+      openCellPopover(h.empId, h.startKey);
+    }
+
+    function copyPopoverNote() {
+      const ta = document.querySelector('textarea[name="popNote"]');
+      if (!ta || !ta.value.trim()) {
+        showToast('Nothing to copy yet');
+        return;
+      }
+      copyTextToClipboard(ta.value.trim(), 'Handover note copied');
+    }
+
+    function insertHandoverTemplate() {
+      const ta = document.querySelector('textarea[name="popNote"]');
+      if (!ta) return;
+      const tpl = 'Covering for me: \nOngoing work: \nDeadlines while away: \nFiles / links: \nUrgent contact: ';
+      ta.value = ta.value.trim() ? ta.value.trimEnd() + '\n\n' + tpl : tpl;
+      ta.focus();
+      ta.setSelectionRange(ta.value.indexOf(': ') + 2, ta.value.indexOf(': ') + 2);
+      updateNoteCounter();
+    }
+
+    function updateNoteCounter() {
+      const ta = document.querySelector('textarea[name="popNote"]');
+      const out = document.getElementById('pop-note-count');
+      if (ta && out) out.textContent = `${ta.value.length} / ${NOTE_MAX_LEN}`;
+    }
+
+    function renderHandoverCard() {
+      const h = appState.handover;
+      if (!h) return '';
+      const info = getSpanDetails(h.empId, h.startKey, h.endKey);
+      if (!info) return '';
+      const st = LEAVE_STATUS[info.status] || LEAVE_STATUS.EMPTY;
+      const editable = canEditEmployeeRow(h.empId);
+      const away =
+        info.startKey === info.endKey
+          ? formatLongDate(info.startKey)
+          : `${formatLongDate(info.startKey)} → ${formatLongDate(info.endKey)}`;
+
+      return `
+        <div onclick="closeHandoverCard()" class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
+          <div onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Handover note" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-[#f8fafc]">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-extrabold flex-shrink-0">
+                  ${escapeHtml(getInitials(info.emp.name))}
+                </div>
+                <div class="min-w-0">
+                  <h2 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(info.emp.name)}</h2>
+                  <p class="text-xs text-slate-500">Handover note</p>
+                </div>
+              </div>
+              <button onclick="closeHandoverCard()" aria-label="Close" class="w-7 h-7 rounded-lg hover:bg-slate-200/70 text-slate-500 font-bold">&times;</button>
+            </div>
+
+            <div class="p-5 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-1 rounded-full font-extrabold text-[11px]" style="background:${st.bg};color:${st.text};border:1px solid ${st.border}">
+                  ${escapeHtml(st.code)} · ${escapeHtml(st.label)}
+                </span>
+                <span class="text-slate-500 font-semibold tabular">${info.dayCount} day${info.dayCount === 1 ? '' : 's'}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-xl border border-slate-200 px-3 py-2">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Away</div>
+                  <div class="font-bold text-slate-800 tabular mt-0.5">${escapeHtml(away)}</div>
+                </div>
+                <div class="rounded-xl border border-slate-200 px-3 py-2">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Back</div>
+                  <div class="font-bold text-slate-800 tabular mt-0.5">${escapeHtml(formatLongDate(info.backKey))}</div>
+                </div>
+              </div>
+
+              ${
+                info.note
+                  ? `<div class="handover-body rounded-xl bg-amber-50 border border-amber-200 text-slate-800 text-[12.5px] leading-relaxed px-3.5 py-3 max-h-[40vh] overflow-y-auto select-text">${escapeHtml(
+                      info.note
+                    )}</div>`
+                  : `<div class="rounded-xl border border-dashed border-slate-300 text-slate-500 px-3.5 py-5 text-center">
+                      No handover note left for this leave.${
+                        editable ? '<br/>Add one so colleagues know who is covering.' : ''
+                      }
+                    </div>`
+              }
+
+              ${
+                info.override
+                  ? `<div class="text-[11px] font-bold text-[#e63e2f]">&#9733; ${escapeHtml(info.override)}</div>`
+                  : ''
+              }
+            </div>
+
+            <div class="px-5 py-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              ${
+                editable
+                  ? `<button type="button" onclick="editFromHandover()" class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold">Edit note</button>`
+                  : '<span></span>'
+              }
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="handover-copy-full"
+                  onclick="copyHandover(true, 'handover-copy-full')"
+                  class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold"
+                  title="Name, dates, return day and note"
+                >
+                  Copy with dates
+                </button>
+                <button
+                  type="button"
+                  id="handover-copy-primary"
+                  onclick="copyHandover(false, 'handover-copy-primary')"
+                  ${info.note ? '' : 'disabled'}
+                  class="px-4 py-2 rounded-lg bg-[#e63e2f] hover:bg-[#cf3325] text-white font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Copy note
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitPopoverForm(e) {
+      e.preventDefault();
+      if (!appState.popover) return;
+      const form = e.target;
+      const status = form.popStatus.value;
+      const startDate = form.popStart.value;
+      const endDate = form.popEnd.value;
+      const note = form.popNote.value;
+      const wasOverride = appState.popover.isSubordinate;
+
+      applyLeaveRange(appState.popover.empId, startDate, endDate, status, note);
+      appState.popover = null;
+      render();
+      showToast(
+        wasOverride ? 'Admin override saved by Archie Manza' : 'Updated leave bar'
+      );
+    }
+
+    function clearPopoverRange() {
+      if (!appState.popover) return;
+      applyLeaveRange(
+        appState.popover.empId,
+        appState.popover.startDate,
+        appState.popover.endDate,
+        'EMPTY'
+      );
+      appState.popover = null;
+      render();
+      showToast('Cleared selected dates');
+    }
+
+    function openAddMemberModal() {
+      if (!isArchieAdmin()) {
+        showToast('Reconnect the shared folder first.', 'Reconnect', () => connectFolder());
+        return;
+      }
+      appState.memberModal = { mode: 'add' };
+      render();
+    }
+
+    function openEditMemberModal(empId) {
+      if (!isArchieAdmin()) return;
+      appState.memberModal = { mode: 'edit', empId };
+      render();
+    }
+
+    function closeMemberModal() {
+      appState.memberModal = null;
+      render();
+    }
+
+    function submitMemberForm(e) {
+      e.preventDefault();
+      const form = e.target;
+      const name = form.memName.value.trim();
+      const role = form.memRole.value.trim();
+      const dept = form.memDept.value.trim();
+      const rawPin = form.memPin ? form.memPin.value.trim() : '';
+      const allowance = Math.max(0, Number(form.memAllowance.value) || 24);
+      const priorAL = Math.max(0, Number(form.memPriorAL.value) || 0);
+
+      if (!name || !role || !dept || !isArchieAdmin()) return;
+      const editingId = appState.memberModal.mode === 'edit' ? appState.memberModal.empId : null;
+      if (appState.data.employees.some((x) => x.id !== editingId && nameKey(x.name) === nameKey(name))) {
+        showToast(`"${name}" is already on the board. Use a different name.`);
+        return;
+      }
+
+      const isArchieName = name.toLowerCase() === ADMIN_NAME.toLowerCase();
+      const pin = isArchieName ? '' : /^\d{4}$/.test(rawPin) ? rawPin : '1234';
+
+      if (appState.memberModal.mode === 'add') {
+        const seq = Number(appState.data.nextMemberSeq) || appState.data.employees.length + 1;
+        appState.data.nextMemberSeq = seq + 1;
+        const uniqueId = `emp-${Date.now()}-${seq}`;
+        const newEmp = {
+          id: uniqueId,
+          name,
+          role,
+          dept,
+                    isAdmin: false,
+          allowance,
+          priorAL: 0,
+          priorByYear: { [appState.data.year]: priorAL },
+          leaves: {},
+          notes: {},
+          overrides: {},
+        };
+
+        // Append brand-new row immediately to the roster
+        appState.data.employees.push(newEmp);
+
+        appState.selectedCell = {
+          empId: newEmp.id,
+          dateKey: appState.selectedCell.dateKey || '2026-12-10',
+        };
+        showToast(
+          isArchieName
+            ? `Added row for ${name} (Admin)`
+            : `Appended row for ${name}`
+        );
+      } else {
+        const emp = appState.data.employees.find(
+          (item) => item.id === appState.memberModal.empId
+        );
+        if (emp) {
+          const wasAdmin = emp.isAdmin;
+          emp.name = name;
+          emp.role = role;
+          emp.dept = dept;
+          emp.isAdmin = wasAdmin;
+          if (!emp.isAdmin) {
+            if (/^\d{4}$/.test(rawPin)) emp.pinAuth = createCredential(rawPin);
+          }
+          emp.allowance = allowance;
+          emp.priorByYear = { ...emp.priorByYear, [appState.data.year]: priorAL };
+          showToast(`Updated row for ${name}`);
+        }
+      }
+
+      appState.memberModal = null;
+      saveToLocalStorage();
+      render();
+    }
+
+    function removeMember(empId) {
+      if (!isArchieAdmin()) return;
+      appState.data.employees = appState.data.employees.filter((e) => e.id !== empId);
+      if (appState.selectedCell.empId === empId) {
+        const nextEmp = appState.data.employees[0];
+        appState.selectedCell.empId = nextEmp ? nextEmp.id : null;
+      }
+      appState.memberModal = null;
+      saveToLocalStorage();
+      render();
+      showToast('Removed team member row');
+    }
+
+    // =========================================================================
+    // 12. MASTER RENDER LOOP
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      const oldScroller = document.querySelector('.grid-scroller');
+      const prevLeft = oldScroller ? oldScroller.scrollLeft : 0;
+      const prevTop = oldScroller ? oldScroller.scrollTop : 0;
+
+      root.innerHTML = `
+        ${renderHeader()}
+        ${renderSyncBar()}
+        ${renderGanttMatrix()}
+        ${renderLoginModal()}
+        ${renderShareModal()}
+        ${renderPopoverModal()}
+        ${renderHandoverCard()}
+        ${renderMemberModal()}
+        ${renderColorPicker()}
+        <div id="tooltip-layer"></div>
+        <div id="toast-layer"></div>
+      `;
+
+      const newScroller = document.querySelector('.grid-scroller');
+      if (newScroller) {
+        newScroller.scrollLeft = prevLeft;
+        newScroller.scrollTop = prevTop;
+      }
+      renderTooltip();
+      renderToast();
+    }
+
+    window.onload = function () {
+      hydrateInitialState();
+      // Always open on the current month, so a new year starts with its own balance
+      appState.data.year = new Date().getFullYear();
+      appState.data.month = new Date().getMonth();
+      render();
+      startSync();
+    };
+  </script>
+</body>
+</html>
